@@ -88,7 +88,6 @@ input.bad{border-color:var(--bad);outline-color:var(--bad)}
 .totop svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .askpair{display:inline-flex;gap:6px;flex-wrap:wrap}
 .provasel[hidden]{display:none!important}
-.tbl tr.prize td{background:var(--prize-bg)}
 .prizepill{display:inline-block;border-radius:99px;padding:2px 12px;font-size:.82rem;font-weight:700;background:var(--prize-ink);color:var(--prize-bg)}
 .btn.prizeon{background:var(--prize-ink);color:var(--prize-bg);border-color:var(--prize-ink)}
 input[readonly]{opacity:.75;cursor:not-allowed}
@@ -314,6 +313,7 @@ function migrate(){
     if(p.regul==null)p.regul='';
     if(p.premioModo==null)p.premioModo='auto';
     if(p.premioN==null)p.premioN=3;
+    if(p.premioG==null)p.premioG=3;
     p.fonte='Clube';if(!p.org||p.org==='A.C. Abrantina')p.org='Clube de Amadores de Caça e Pesca do Pego';
     if(p.fonte==null){var mc=S.cal.find(function(c){return c.data===p.data&&String(c.prova||'').trim().toLowerCase()===String(p.nome||'').trim().toLowerCase()});p.fonte=mc?mc.fonte:'Clube';if(mc)p.calId=mc.id;if(p.org==null)p.org=mc?mc.org:''}
     if(p.org==null)p.org='';
@@ -346,8 +346,9 @@ function fixName(s){
     return lw.replace(/(^|[-'’])(\S)/g,function(m,a,b){return a+b.toUpperCase()});
   }).join(' ');
 }
-function pz(p){return {modo:p.premioModo==='manual'?'manual':'auto',n:p.premioN==null?3:Math.max(0,parseInt(p.premioN,10)||0)}}
-function isPrize(p,o){var z=pz(p);if(z.modo==='manual')return !!o.p.premiado;if(o.p.premioOv===true||o.p.premioOv===false)return o.p.premioOv;return z.n>0&&o.pos<=z.n}
+function pz(p){return {modo:p.premioModo==='manual'?'manual':'auto',n:p.premioN==null?3:Math.max(0,parseInt(p.premioN,10)||0),g:p.premioG==null?3:Math.min(20,Math.max(0,parseInt(p.premioG,10)||0))}}
+function hasSecP(p){return activeMods(p).some(function(m){return nSec(p.cfg[m])>1})}
+function isPrize(p,o,c){var z=pz(p),n=(c&&nSec(c)>1&&c.clsInd==='geral')?z.g:z.n;if(z.modo==='manual')return !!o.p.premiado;if(o.p.premioOv===true||o.p.premioOv===false)return o.p.premioOv;return n>0&&o.pos<=n}
 function nome(x){return ((x.pn||'')+' '+(x.un||'')).trim()||'(sem nome)'}
 function dayVals(p,x,d){return d===(p.dia||1)?{pq:x.pq,peso:x.peso,premiado:x.premiado,premioOv:x.premioOv}:(x.alt||{pq:0,peso:null})}
 function swapDia(p,d){
@@ -360,7 +361,7 @@ function isMaster(p){return !!(p&&p.tipo==='master')}
 function dayHasW(p,d){return partsOf(p).some(function(x){return dayVals(p,x,d).peso!=null})}
 function rankDay(p,m,d){
   var map={};
-  groupsIndDay(p,m,d).forEach(function(g){g.list.forEach(function(o){map[o.p.id]={pos:o.pos,pts:o.pts,key:o.key}})});
+  groupsIndDay(p,m,d).forEach(function(g){g.list.forEach(function(o){map[o.p.id]={pos:o.pos,pts:o.pts,key:o.key,s:o.s,q:o.q}})});
   return map;
 }
 function qv(o){return o.q>0?o.q:1e6}
@@ -384,17 +385,28 @@ function geralMaster(p,m){
   partsMod(p,m).forEach(function(x){
     var a=r1[x.id],b=r2[x.id];if(!a&&!b)return;if(ex&&(!a||!b))return;
     var p1=a?a.pts:N,p2=b?b.pts:N,w1=a?a.key:0,w2=b?b.key:0;
-    rows.push({p:x,p1:p1,p2:p2,m1:!a,m2:!b,pts:p1+p2,w1:w1,w2:w2,mx:Math.max(w1,w2),w:Math.round((w1+w2)*1000)/1000});
+    rows.push({p:x,s1:a?a.s:null,q1:a?a.q:0,s2:b?b.s:null,q2:b?b.q:0,p1:p1,p2:p2,m1:!a,m2:!b,pts:p1+p2,w1:w1,w2:w2,mx:Math.max(w1,w2),w:Math.round((w1+w2)*1000)/1000});
   });
   rows.sort(function(a,b){return a.pts-b.pts||b.w-a.w||b.mx-a.mx});
   var i=0;while(i<rows.length){var j=i;while(j+1<rows.length&&rows[j+1].pts===rows[i].pts&&rows[j+1].w===rows[i].w&&rows[j+1].mx===rows[i].mx)j++;for(var k=i;k<=j;k++)rows[k].pos=i+1;i=j+1}
   return rows;
 }
 function tblGeral(rows,p){
-  var n=pz(p).n;
-  return '<div class="scroll"><table class="tbl"><thead><tr><th class="ctr">Posição</th><th>Nome</th><th>Clube</th><th class="num">Peso dia 1 (kg)</th><th class="num">Pontos dia 1</th><th class="num">Peso dia 2 (kg)</th><th class="num">Pontos dia 2</th><th class="num"><b>Peso total (kg)</b></th><th class="num"><b>Total de pontos</b></th></tr></thead><tbody>'+rows.map(function(o){
-    var pr=n>0&&o.pos<=n;
-    return '<tr'+(pr?' class="prize"':'')+'><td class="ctr"><span class="pos'+(o.pos<=6?' p'+o.pos:'')+'">'+o.pos+'</span></td><td>'+esc(nome(o.p))+'</td><td>'+esc(o.p.clube||'—')+'</td><td class="num">'+(o.m1?'—':fmtKg(o.w1))+'</td><td class="num">'+fmtPts(o.p1)+(o.m1?' (faltou)':'')+'</td><td class="num">'+(o.m2?'—':fmtKg(o.w2))+'</td><td class="num">'+fmtPts(o.p2)+(o.m2?' (faltou)':'')+'</td><td class="num"><b>'+fmtKg(o.w)+'</b></td><td class="num"><b>'+fmtPts(o.pts)+'</b></td></tr>'}).join('')+'</tbody></table></div>';
+  var n=pz(p).g,pr=n>0,sub=['Sector','Pesqueiro','Peso (kg)','Pontos'];
+  var h='<thead><tr><th rowspan="2" class="ctr">Posição</th><th rowspan="2">Nome</th><th rowspan="2">Clube</th><th colspan="4" class="ctr">Dia 1</th><th colspan="4" class="ctr">Dia 2</th><th colspan="2" class="ctr">Totais</th>'+(pr?'<th rowspan="2" class="ctr">Prémio</th>':'')+'</tr><tr>'+sub.concat(sub).map(function(t){return '<th class="ctr">'+t+'</th>'}).join('')+'<th class="ctr"><b>Peso total (kg)</b></th><th class="ctr"><b>Total de pontos</b></th></tr></thead>';
+  var day=function(m,sc,q,w,pt){return m?'<td class="ctr">—</td><td class="ctr">—</td><td class="ctr">—</td><td class="ctr">'+fmtPts(pt)+' (faltou)</td>':'<td class="ctr">'+esc(secNum(sc)||'—')+'</td><td class="ctr">'+(q>0?q:'—')+'</td><td class="ctr">'+fmtKg(w)+'</td><td class="ctr">'+fmtPts(pt)+'</td>'};
+  return '<div class="scroll"><table class="tbl">'+h+'<tbody>'+rows.map(function(o){
+    return '<tr><td class="ctr"><span class="pos'+(o.pos<=6?' p'+o.pos:'')+'">'+o.pos+'</span></td><td style="white-space:nowrap">'+esc(nome(o.p))+'</td><td style="white-space:nowrap">'+esc(o.p.clube||'—')+'</td>'+day(o.m1,o.s1,o.q1,o.w1,o.p1)+day(o.m2,o.s2,o.q2,o.w2,o.p2)+'<td class="ctr"><b>'+fmtKg(o.w)+'</b></td><td class="ctr"><b>'+fmtPts(o.pts)+'</b></td>'+(pr?'<td class="ctr">'+(o.pos<=n?'<span class="prizepill">Prémio</span>':'')+'</td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
+}
+function geralInd(p,m){
+  var c=p.cfg[m],sl=slotsOf(p,m),items=[];
+  partsMod(p,m).forEach(function(x){if(x.peso==null)return;items.push({p:x,key:x.peso,s:x.pq>0?sl[x.pq-1]||null:null,q:x.pq})});
+  return c.subs?tierRank(items):rankDesc(items);
+}
+function tblGeralInd(list,p){
+  var n=pz(p).g,pr=n>0;
+  return '<div class="scroll"><table class="tbl"><thead><tr><th class="ctr">Posição</th><th>Nome</th><th>Clube</th><th class="ctr">Sector</th><th class="ctr">Pesqueiro</th><th class="ctr">Peso (kg)</th>'+(pr?'<th class="ctr">Prémio</th>':'')+'</tr></thead><tbody>'+list.map(function(o){
+    return '<tr><td class="ctr"><span class="pos'+(o.pos<=6?' p'+o.pos:'')+'">'+o.pos+'</span></td><td>'+esc(nome(o.p))+'</td><td>'+esc(o.p.clube||'—')+'</td><td class="ctr">'+esc(secNum(o.s)||'—')+'</td><td class="ctr">'+(o.q>0?o.q:'—')+'</td><td class="ctr">'+fmtKg(o.key)+'</td>'+(pr?'<td class="ctr">'+(o.pos<=n?'<span class="prizepill">Prémio</span>':'')+'</td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
 }
 function diaPanel(p,withGeral){
   if(!isMaster(p))return '';
@@ -517,7 +529,7 @@ function renderNav(){
 /* ---------- tabelas de classificação ---------- */
 function tblInd(list,c,compact,p){
   var pts=!compact,tier=c.subs&&c.clsInd==='geral'&&!compact,pr=!compact&&p,man=pr;
-  return '<div class="scroll"><table class="tbl"><thead><tr><th class="ctr">Posição</th><th>Nome</th>'+(compact?'':'<th>Clube</th>'+(secMode(c)?'<th>'+(secMode(c)==='sub'?'Subsector':'Sector')+'</th>':'')+'<th class="ctr">Pesqueiro</th>')+(tier?'<th class="num">Lugar no subsector</th>':'')+(pts?'<th class="num">Pontos</th>':'')+'<th class="num">Peso (kg)</th>'+(pr?'<th class="ctr">Prémio</th>':'')+'</tr></thead><tbody>'+list.map(function(o){var x=o.p,pz1=pr&&isPrize(p,o);return '<tr'+(pz1?' class="prize"':'')+'><td class="ctr"><span class="pos'+(o.pos<=6?' p'+o.pos:'')+'">'+o.pos+'</span></td><td>'+esc(nome(x))+'</td>'+(compact?'':'<td>'+esc(x.clube||'—')+'</td>'+(secMode(c)?'<td>'+esc(secMode(c)==='sub'?(o.s&&o.s.sub)||'—':slotTxt(o.s))+'</td>':'')+'<td class="ctr">'+(x.pq>0?x.pq:'—')+'</td>')+(tier?'<td class="num">'+o.tier+'.º</td>':'')+(pts?'<td class="num">'+fmtPts(o.pts)+'</td>':'')+'<td class="num">'+fmtKg(o.key)+'</td>'+(pr?'<td class="ctr">'+(man?'<button type="button" class="btn alt sm'+(pz1?' prizeon':'')+'" data-act="prize" data-id="'+x.id+'" aria-pressed="'+pz1+'">'+(pz1?'Premiado':'Premiar')+'</button>':(pz1?'<span class="prizepill">Prémio</span>':''))+'</td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
+  return '<div class="scroll"><table class="tbl"><thead><tr><th class="ctr">Posição</th><th>Nome</th>'+(compact?'':'<th>Clube</th>'+(secMode(c)?'<th>'+(secMode(c)==='sub'?'Subsector':'Sector')+'</th>':'')+'<th class="ctr">Pesqueiro</th>')+(tier?'<th class="num">Lugar no subsector</th>':'')+(pts?'<th class="num">Pontos</th>':'')+'<th class="num">Peso (kg)</th>'+(pr?'<th class="ctr">Prémio</th>':'')+'</tr></thead><tbody>'+list.map(function(o){var x=o.p,pz1=pr&&isPrize(p,o,c);return '<tr'+(pz1?' class="prize"':'')+'><td class="ctr"><span class="pos'+(o.pos<=6?' p'+o.pos:'')+'">'+o.pos+'</span></td><td>'+esc(nome(x))+'</td>'+(compact?'':'<td>'+esc(x.clube||'—')+'</td>'+(secMode(c)?'<td>'+esc(secMode(c)==='sub'?(o.s&&o.s.sub)||'—':slotTxt(o.s))+'</td>':'')+'<td class="ctr">'+(x.pq>0?x.pq:'—')+'</td>')+(tier?'<td class="num">'+o.tier+'.º</td>':'')+(pts?'<td class="num">'+fmtPts(o.pts)+'</td>':'')+'<td class="num">'+fmtKg(o.key)+'</td>'+(pr?'<td class="ctr">'+(man?'<button type="button" class="btn alt sm'+(pz1?' prizeon':'')+'" data-act="prize" data-id="'+x.id+'" aria-pressed="'+pz1+'">'+(pz1?'Premiado':'Premiar')+'</button>':(pz1?'<span class="prizepill">Prémio</span>':''))+'</td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
 }
 function tblCol(list,c,compact,lab){
   var pts=!compact;
@@ -526,7 +538,7 @@ function tblCol(list,c,compact,lab){
 var LABIND={geral:'Classificação geral',setor:'Classificação por sector'};
 function nSec(c){var u={};(c.setores||[]).forEach(function(r){u[r.setor||'—']=1});return Object.keys(u).length}
 function secMode(c){if(nSec(c)>1)return 'full';return c.subs?'sub':''}
-function normCfg(c){if(!c)return;if(!c.subs)c.sorteio='setor';if(nSec(c)<=1)c.clsInd='geral'}
+function normCfg(c){if(!c)return;if(!c.subs)c.sorteio='setor';if(nSec(c)<=1)c.clsInd='geral';else if(!c.clsSet)c.clsInd='setor'}
 var LABCOL={clube:'Coletiva por clubes',assoc:'Coletiva por associações'};
 
 /* ---------- páginas ---------- */
@@ -633,7 +645,7 @@ function pgProvas(){
       fld('Designação da prova',inp('prova',p.id,'nome',p.nome),'wide')+
       fld('Local',inp('prova',p.id,'local',p.local),'wide')+
       '<div class="f wide"><div class="three">'+fld(isMaster(p)?'Data do 1.º dia':'Data',inp('prova',p.id,'data',p.data,'type="date"'))+fld('Hora de concentração',inp('prova',p.id,'hConc',p.hConc,'type="time"'))+fld('Hora de início da prova',inp('prova',p.id,'hInicio',p.hInicio,'type="time"'))+'</div></div>'+
-      '<div class="f wide"><div class="three">'+fld('Valor da inscrição (€)',inp('prova',p.id,'valor',p.valor,'inputmode="decimal" data-t="num"'))+fld('Nº de premiados',inp('prova',p.id,'premioN',pz(p).n,'inputmode="numeric" data-t="int"'+(pz(p).modo==='manual'?' disabled':'')))+fld('Atribuição de prémios',sel('prova','premioModo',pz(p).modo,[['auto','Automática'],['manual','Manual']]))+'</div></div>'+
+      '<div class="f wide"><div class="three">'+fld('Valor da inscrição (€)',inp('prova',p.id,'valor',p.valor,'inputmode="decimal" data-t="num"'))+fld(hasSecP(p)?'Premiados por sector':'Nº de premiados',inp('prova',p.id,'premioN',pz(p).n,'inputmode="numeric" data-t="int"'+(pz(p).modo==='manual'?' disabled':'')))+fld('Atribuição de prémios',sel('prova','premioModo',pz(p).modo,[['auto','Automática'],['manual','Manual']]))+'</div>'+((isMaster(p)||hasSecP(p))?'<div class="three" style="margin-top:10px">'+fld('Premiados na classificação geral (máx. 20)',inp('prova',p.id,'premioG',pz(p).g,'inputmode="numeric" data-t="int" maxlength="2"'))+'</div>':'')+'</div>'+
       '<div class="f wide"><div class="three">'+fld('Tipo de prova',sel('prova','tipo',p.tipo==='master'?'master':'normal',[['normal','Normal (1 dia)'],['master','Master (2 dias)']]))+(isMaster(p)?fld('Data do 2.º dia',inp('prova',p.id,'data2',p.data2,'type="date"'))+fld('Se faltar a um dos dias',sel('prova','faltaModo',p.faltaModo==='excluir'?'excluir':'ultimo',[['ultimo','Pontos do último inscrito'],['excluir','Excluído da classificação geral']])):'')+'</div></div>'+
       fld('Observações','<textarea data-k="prova" data-id="'+p.id+'" data-f="obs">'+esc(p.obs)+'</textarea>','wide')+
      '</div><div class="f"><span>Cartaz da prova</span><div class="poster">'+(p.cartaz?'<img alt="Cartaz da prova" src="'+p.cartaz+'">':'Sem cartaz')+'</div>'+
@@ -685,7 +697,7 @@ function pgInscr(){
    chips([['todas','Todas']].concat(act.map(function(m){return [m,m+' ('+partsMod(p,m).length+')']})),ui.im,'im')+'<div style="height:12px"></div>'+
    '<div class="scroll"><table class="tbl stack dense lin"><thead><tr><th>Nº</th><th>Nome</th><th>Federado</th><th>Clube</th><th>Modalidade</th><th>Observações</th><th></th></tr></thead><tbody id="rows">'+rowsInscr(p)+'</tbody></table></div>';
   var expP='<div class="exprow"><div class="f"><span>Lista a exportar</span><select id="expTipo"><option value="geral">Lista geral</option><option value="fed">Só federados</option><option value="nfed">Só não federados</option><option value="assoc">Lista por associações (nome e associação)</option></select></div><button class="btn" data-act="expList" data-v="xlsx">Exportar Excel</button><button class="btn alt" data-act="expList" data-v="docx">Exportar Word</button><button class="btn alt" data-act="expView" data-v="pdf">Exportar PDF</button><button class="btn alt" data-act="expView" data-v="png">Exportar imagem</button></div><p class="small muted" style="margin:10px 0 0">O ficheiro sai com o mesmo cabeçalho da importação ('+PHEAD.join(' | ')+'), por isso podes voltar a importá-lo. A lista por associações leva só os federados, com o nome e a associação.</p>';
-  return datalists()+panel(ed?'Editar inscrição':'Nova inscrição',add)+panel('Importar lista de participantes',impP)+panel('Exportar lista de inscritos',expP)+panel('Inscrições e participantes ('+partsOf(p).length+')',list,'<label class="small muted" style="display:flex;align-items:center;gap:6px">Folheto <select id="folFmt" aria-label="Formato do folheto"><option value="a4">A4 · 2 por folha</option><option value="a5">A5 vertical · 2 por folha</option></select></label>');
+  return datalists()+panel(ed?'Editar inscrição':'Nova inscrição',add)+panel('Importar lista de participantes',impP)+panel('Exportar lista de inscritos',expP)+panel('Inscrições e participantes ('+partsOf(p).length+')',list,'<label class="small muted" style="display:flex;align-items:center;gap:6px">Folheto '+(isMaster(p)?'<select id="folDia" aria-label="Dia do folheto"><option value="1"'+((p.dia||1)===1?' selected':'')+'>Dia 1 · '+fmtDate(p.data)+'</option><option value="2"'+(p.dia===2?' selected':'')+'>Dia 2 · '+(p.data2?fmtDate(p.data2):'sem data')+'</option></select>':'')+'<select id="folFmt" aria-label="Formato do folheto"><option value="a4">A4 · 2 por folha</option><option value="a5">A5 vertical · 2 por folha</option></select></label>');
 }
 
 function sumHtml(){
@@ -731,7 +743,7 @@ function missingW(p,m){return partsMod(p,m).filter(function(x){return x.peso==nu
 function missHtml(p,m){return ''}
 function warnMissing(p,m){
   var l=missingW(p,m);if(!l.length)return false;
-  ui.warnMiss=true;ui.wq='';ui.ps='todos';render();
+  ui.warnMiss=true;ui.wq='';ui.ps='todos';ui.psAll=true;render();
   var el=document.querySelector('#pesrows input[data-id="'+l[0].id+'"]');
   if(el){el.scrollIntoView({block:'center'});el.focus()}
   toast('Falta o peso de '+l.length+' participante(s). Começa por '+nome(l[0])+'. Se não pescou, escreve 0.');
@@ -756,9 +768,10 @@ function pgPes(){
   var m=curMod(p),c=p.cfg[m],sl=slotsOf(p,m);
   var sectores=[];sl.forEach(function(s){if(sectores.indexOf(s.setor)<0)sectores.push(s.setor)});
   if(ui.ps!=='todos'&&sectores.indexOf(ui.ps)<0)ui.ps='todos';
+  if(sectores.length>1&&ui.ps==='todos'&&!ui.psAll)ui.ps=sectores[0];
   var sm=secMode(c);
   var t='<div class="scroll"><table class="tbl dense"><thead><tr><th class="num">Pesqueiro</th>'+(sm==='full'?'<th>Sector</th>':'')+(c.subs?'<th>Subsector</th>':'')+'<th>Nº</th><th>Participante</th><th>Clube</th><th class="num">Peso (kg)</th></tr></thead><tbody id="pesrows">'+pesRows(p,m)+'</tbody></table></div>';
-  var f=sectores.length>1?chips([['todos','Todos os sectores']].concat(sectores.map(function(s){return [s,'Sector '+s]})),ui.ps,'ps')+'<div style="height:12px"></div>':'';
+  var f=sectores.length>1?chips(sectores.map(function(s){return [s,'Sector '+s]}).concat([['todos','Total (todos os sectores)']]),ui.ps,'ps')+'<div style="height:12px"></div>':'';
   var srch='';
   var hint='';
   var note=isDrawn(p,m)?'':'<p class="small muted" style="margin:0 0 10px">Ainda não há sorteio desta modalidade. Podes registar pesagens na mesma, pela ordem de inscrição.</p>';
@@ -776,6 +789,7 @@ function pgClas(){
   var head=diaPanel(p,true)+panel('Classificações · '+MLAB[m],modChips(p)+cfgTxt+(pend?'<p class="small muted" style="margin:8px 0 0">'+pend+' participante(s) ainda sem pesagem, não aparecem nas tabelas.</p>':''),'<span class="row" style="gap:6px"><button class="btn alt sm" data-act="backPes">← Voltar às pesagens</button>'+(p.encerrada?askBtn('reopenProva','Reabrir prova','alt sm'):askBtn('closeProva','Encerrar prova','closebtn sm'))+((pzz.modo==='auto'&&partsOf(p).some(function(q){return q.premioOv===true||q.premioOv===false}))?'<button class="btn alt sm" data-act="prizeReset">Repor prémios automáticos</button>':'')+'<button class="btn alt sm" data-act="exp" data-v="clas">Exportar Excel</button></span>');
   var closed=p.encerrada?'<div class="banner okb"><span>Prova encerrada'+(p.encerradaEm?' em '+fmtDate(p.encerradaEm):'')+'. Já não é possível alterar inscrições, sorteio, pesagens e prémios.'+(ui.ask==='reopenProva'?' Vais reabrir a prova: carrega em "Confirmar".':'')+'</span></div>':(ui.ask==='closeProva'?'<div class="banner"><span>Vais encerrar a prova "'+esc(p.nome)+'". Depois de encerrada, deixa de ser possível alterar inscrições, sorteio, pesagens e prémios (podes reabri-la aqui, em Classificações). Carrega em "Confirmar" para encerrar.</span></div>':'');
   var indH=ind.length?ind.map(function(g){return panel(LABIND[c.clsInd]+(c.clsInd==='geral'?'':' · '+g.title),tblInd(g.list,c,false,p))}).join(''):panel(LABIND[c.clsInd],'<p class="muted" style="margin:0">Ainda não há pesagens registadas.</p>');
+  if(!isMaster(p)&&nSec(c)>1&&c.clsInd==='setor'&&ind.length){var gl=geralInd(p,m);indH+=panel('Classificação geral · '+MLAB[m]+' (todos os sectores)',tblGeralInd(gl,p))}
   if(geral){var gr=geralMaster(p,m);return closed+head+panel('Classificação geral · '+MLAB[m]+' (soma dos dois dias)',gr.length?tblGeral(gr,p):'<p class="muted" style="margin:0">Ainda não há pesagens registadas.</p>')}
   return closed+head+indH;
 }
@@ -879,14 +893,14 @@ function lockBanner(pg){
   return '';
 }
 var KEEPACT=/^(exp|expList|expView|lisExp|im|pf|cm|ps|mod|goMod|finalClas|open|newProva|defSec|backPes|calTpl|pessTplX|pessTplW|firstMiss|relock|askCancel|dia|folheto)$/;
-var KEEPID=/^(q|pq|wq|modSel|expTipo|folFmt|curProva|lf|lm|lt|lk|ld)$/;
+var KEEPID=/^(q|pq|wq|modSel|expTipo|folFmt|folDia|curProva|lf|lm|lt|lk|ld)$/;
 function applyLocks(){
   var p=cur(),pg=ui.page,m=p?lockMsg(pg,p):'',pe=(!m&&pg==='provas'&&p&&p.gravada&&ui.editProva!==p.id);
   if(!m&&!pe)return;
   var root=document.getElementById(pe?'provaForm':'main');if(!root)return;
   [].slice.call(root.querySelectorAll('input,select,textarea,button')).forEach(function(el){
     var d=el.dataset||{};
-    if((d.f==='premioN'||d.f==='premioModo')&&!(p&&p.encerrada))return;
+    if((d.f==='premioN'||d.f==='premioG'||d.f==='premioModo')&&!(p&&p.encerrada))return;
     if(el.id&&KEEPID.test(el.id))return;
     if(d.act&&KEEPACT.test(d.act))return;
     if(el.closest('.banner'))return;
@@ -997,7 +1011,7 @@ function xlsxBuild(sheets,hdr){
   files.push(['_rels/.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+RN+'/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
   files.push(['xl/workbook.xml',X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+RN+'"><sheets>'+names.map(function(n,i){return '<sheet name="'+xesc(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'}).join('')+'</sheets></workbook>']);
   files.push(['xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map(function(s,i){return '<Relationship Id="rId'+(i+1)+'" Type="'+RN+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'}).join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="'+RN+'/styles" Target="styles.xml"/></Relationships>']);
-  files.push(['xl/styles.xml',X+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']);
+  files.push(['xl/styles.xml',X+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.000"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']);
   sheets.forEach(function(s,si){
     var rows=s[1],w=[];
     rows.forEach(function(r){r.forEach(function(c,i){var l=String(c==null?'':c).length+2;if(!w[i]||w[i]<l)w[i]=l})});
@@ -1007,14 +1021,15 @@ function xlsxBuild(sheets,hdr){
     rows.forEach(function(r,ri){
       x+='<row r="'+(ri+1+off)+'">';
       r.forEach(function(c,ci){
+        if(ri<(((s[2]||{}).hdr)||1)&&(s[2]||{}).hdr&&(c==null||c===''))x+='<c r="'+colL(ci)+(ri+1+off)+'" s="4"/>';
         if(c==null||c==='')return;
-        var ref=colL(ci)+(ri+1+off),st=ri===0?' s="1"':'';
+        var o3=s[2]||{},hn=o3.hdr||1,ref=colL(ci)+(ri+1+off),st=ri<hn?(o3.hdr?' s="4"':(ri===0?' s="1"':'')):(o3.bold&&o3.bold.indexOf(ci)>=0?(o3.kg&&o3.kg.indexOf(ci)>=0?' s="5"':' s="6"'):(o3.kg&&o3.kg.indexOf(ci)>=0?' s="3"':(o3.ctr&&o3.ctr.indexOf(ci)>=0?' s="2"':'')));
         if(typeof c==='number'&&isFinite(c))x+='<c r="'+ref+'"'+st+'><v>'+c+'</v></c>';
         else x+='<c r="'+ref+'" t="inlineStr"'+st+'><is><t xml:space="preserve">'+xesc(c)+'</t></is></c>';
       });
       x+='</row>';
     });
-    files.push(['xl/worksheets/sheet'+(si+1)+'.xml',x+'</sheetData>'+(lg?'<drawing r:id="rId1"/>':'')+'</worksheet>']);
+    var mg=(s[2]&&s[2].merges)||[];files.push(['xl/worksheets/sheet'+(si+1)+'.xml',x+'</sheetData>'+(mg.length?'<mergeCells count="'+mg.length+'">'+mg.map(function(q){return '<mergeCell ref="'+colL(q[1])+(q[0]+1+off)+':'+colL(q[3])+(q[2]+1+off)+'"/>'}).join('')+'</mergeCells>':'')+(lg?'<drawing r:id="rId1"/>':'')+'</worksheet>']);
     if(lg){
       files.push(['xl/worksheets/_rels/sheet'+(si+1)+'.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+RN+'/drawing" Target="../drawings/drawing'+(si+1)+'.xml"/></Relationships>']);
       files.push(['xl/drawings/_rels/drawing'+(si+1)+'.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+RN+'/image" Target="../media/logo.png"/></Relationships>']);
@@ -1095,6 +1110,24 @@ async function saveFile(name,data){
 }
 function saveSheets(name,sheets,hdr){return saveFile(name+'.xlsx',xlsxBuild(sheets,hdr))}
 
+function geralSheetM(p,m,keep){
+  var g=p.premioG==null?3:pz(p).g,pr=g>0,rows=[],n=pz(p).g;
+  var h1=['Posição','Nome','Clube','Dia 1','','','','Dia 2','','','','Totais',''],sub=['Setor','Pesqueiro','Peso (kg)','Pontos'];
+  var h2=['','',''].concat(sub,sub,['Peso total (kg)','Total de pontos']);
+  if(pr){h1.push('Prémio');h2.push('')}
+  rows.push(h1);rows.push(h2);
+  geralMaster(p,m).filter(function(o){return !keep||keep(o.p)}).forEach(function(o){
+    var r=[o.pos,nome(o.p),o.p.clube||'',o.m1?'':secNum(o.s1),o.m1?'':(o.q1>0?o.q1:''),o.m1?'':o.w1,o.p1,o.m2?'':secNum(o.s2),o.m2?'':(o.q2>0?o.q2:''),o.m2?'':o.w2,o.p2,o.w,o.pts];
+    if(pr)r.push(o.pos<=n?'Sim':'');rows.push(r)});
+  var mg=[[0,0,1,0],[0,1,1,1],[0,2,1,2],[0,3,0,6],[0,7,0,10],[0,11,0,12]];if(pr)mg.push([0,13,1,13]);
+  return ['Geral '+m,rows,{hdr:2,merges:mg,ctr:[0,3,4,6,7,8,10],kg:[5,9,11],bold:[11,12]}];
+}
+function geralSheetI(p,m,keep){
+  var n=pz(p).g,pr=n>0,rows=[['Posição','Nome','Clube','Setor','Pesqueiro','Peso (kg)'].concat(pr?['Prémio']:[])];
+  geralInd(p,m).filter(function(o){return !keep||keep(o.p)}).forEach(function(o){rows.push([o.pos,nome(o.p),o.p.clube||'',secNum(o.s),o.q>0?o.q:'',o.key].concat(pr?[o.pos<=n?'Sim':'']:[]))});
+  return ['Geral '+m,rows,{hdr:1,ctr:[0,3,4,6],kg:[5]}];
+}
+function secNum(s){return s?String(s.setor)+(s.sub?' / '+s.sub:''):''}
 function doExport(v){
   var p=cur();if(!p)return;var base=slug(p.nome),ps=partsOf(p);
   var rowP=function(x){return [x.nr,nome(x),x.mod,x.clube,x.assoc,x.fed==='Sim'?'Sim':'Não',x.obs]};
@@ -1108,11 +1141,12 @@ function doExport(v){
   if(v==='clas'){
     var out=[];
     activeMods(p).forEach(function(m){
-      var c=p.cfg[m],rows=[['Grupo','Posição','Nº','Nome','Clube','Pesqueiro','Pontos','Peso (kg)','Prémio']];
-      groupsInd(p,m).forEach(function(g){g.list.forEach(function(o){rows.push([g.title,o.pos,o.p.nr,nome(o.p),o.p.clube,o.p.pq>0?o.p.pq:'',o.pts,o.key,isPrize(p,o)?'Sim':''])})});
-      out.push(['Individual '+m,rows]);
+      var c=p.cfg[m],rows=[['Grupo','Posição','Nº','Nome','Clube','Sector','Pesqueiro','Pontos','Peso (kg)','Prémio']];
+      groupsInd(p,m).forEach(function(g){g.list.forEach(function(o){rows.push([g.title,o.pos,o.p.nr,nome(o.p),o.p.clube,secNum(o.s),o.q>0?o.q:(o.p.pq>0?o.p.pq:''),o.pts,o.key,isPrize(p,o,c)?'Sim':''])})});
+      out.push(['Individual '+m,rows,{ctr:[1,2,5,6,7,9],kg:[8]}]);
+      if(!isMaster(p)&&nSec(c)>1&&c.clsInd==='setor')out.push(geralSheetI(p,m));
     });
-    if(isMaster(p)){activeMods(p).forEach(function(m){var gr=geralMaster(p,m);out.push(['Geral '+m,[['Posição','Nome','Clube','Peso dia 1 (kg)','Pontos dia 1','Peso dia 2 (kg)','Pontos dia 2','Peso total (kg)','Total de pontos']].concat(gr.map(function(g){return [g.pos,nome(g.p),g.p.clube,g.m1?'':g.w1,g.p1,g.m2?'':g.w2,g.p2,g.w,g.pts]}))])})}
+    if(isMaster(p)){activeMods(p).forEach(function(m){out.push(geralSheetM(p,m))})}
     return saveSheets('classificacoes-'+base,out,listTitle('clas',p));
   }
 }
@@ -1178,31 +1212,33 @@ function outPdf(title,sub,head,rows){
   w.document.write('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:14mm}h1{font-size:18px;margin:0 0 4px}p{margin:2px 0 12px;color:#465266}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #777;padding:5px 7px;text-align:left}th{background:#e8edf3}tr{page-break-inside:avoid}@page{size:A4 landscape;margin:10mm}.hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;border-bottom:2px solid #172033;padding-bottom:8px}.hd img{width:64px;height:64px}.hd b{font-size:16px;display:block}.hd span{font-size:13px}</style></head><body>'+hdrHtml()+'<h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p><table><thead><tr>'+head.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
   w.document.close();
 }
-function outFolheto(p,x,fmt){
+function outFolheto(p,x,fmt,dia){
+  dia=(isMaster(p)&&dia===2)?2:1;
   var A5=fmt==='a5',G=A5?{W:148,H:210,hh:105,l:10,t:21,w:128,h:63.9,u:.064,tag:'11pt',tr:9,tt:11,cut:105,cl:102.1,pg:'A5'}:{W:210,H:297,hh:148.5,l:9.65,t:27,w:190,h:94.8,u:.095,tag:'14pt',tr:10,tt:15,cut:148.5,cl:145.6,pg:'A4'};
   var w=window.open('','_blank');
   if(!w||(window.claude&&window.claude.use)){if(w)w.close();toast('Para imprimir o folheto abre a versão em ficheiro no PC.');return}
-  var lg=logoInfo(),ds=(isMaster(p)&&p.data2)?fmtDate(p.data)+' e '+fmtDate(p.data2):fmtDate(p.data);
+  var lg=logoInfo(),ds=fmtDate(dia===2&&p.data2?p.data2:p.data);
   var u=function(n){return 'calc(var(--u)*'+n+')'};
   var fb=function(l,t,wd,ht,css,inner){return '<div class="a" style="left:'+u(l)+';top:'+u(t)+';width:'+u(wd)+';height:'+u(ht)+';'+(css||'')+'">'+inner+'</div>'};
-  var fit=function(txt,mx,wd,k){return Math.max(24,Math.min(mx,Math.floor(wd/(Math.max(1,String(txt).length)*k))))};
-  var nm=nome(x),cl=x.clube||'',pn=String(p.nome||''),pq=x.pq>0?x.pq:'';
+  var fit=function(txt,mx,wd,k){return Math.max(20,Math.min(mx,Math.floor(wd/(Math.max(1,String(txt).length)*k))))};
+  var nm=nome(x),cl=x.clube||'',pn=String(p.nome||''),pqd=isMaster(p)?dayVals(p,x,dia).pq:x.pq,pq=pqd>0?pqd:'',sl0=slotsOf(p,x.mod),sd=pqd>0&&sl0[pqd-1]?sl0[pqd-1]:null,st=sd?String(sd.setor)+(sd.sub?' · '+sd.sub:''):'';
   var bx='border:'+u(2.5)+' solid #000;',ul='border-bottom:'+u(3)+' solid #000;';
   var form=(lg?fb(55,48,265,265,'','<img alt="" src="'+lg.url+'" style="width:100%;height:100%;display:block">'):'')+
    fb(373,100,1500,90,'font-weight:700;font-size:'+u(52)+';line-height:'+u(90)+';white-space:nowrap',esc(CLUBE))+
    fb(428,192,1000,90,'font-size:'+u(54)+';line-height:'+u(90),esc(CLUBSEC))+
    fb(362,338,1028,96,bx+'text-align:center;font-weight:700;white-space:nowrap;font-size:'+u(fit(pn,58,1000,0.62))+';line-height:'+u(92),esc(pn))+
    fb(362,444,1028,82,bx+'text-align:center;white-space:nowrap;font-size:'+u(48)+';line-height:'+u(78),'<b>Data:</b> '+esc(ds))+
-   fb(1518,274,420,241,bx,'<div style="height:'+u(78)+';border-bottom:'+u(2.5)+' solid #000;text-align:center;font-weight:700;font-size:'+u(50)+';line-height:'+u(76)+'">N.º Pesqueiro</div><div style="text-align:center;font-weight:700;font-size:'+u(120)+';line-height:'+u(160)+'">'+esc(pq)+'</div>')+
-   fb(1518,570,420,351,bx,'<div style="height:'+u(138)+';border-bottom:'+u(2.5)+' solid #000;text-align:center"><div style="font-weight:700;font-size:'+u(52)+';line-height:'+u(88)+'">Pesagem</div><div style="font-size:'+u(40)+';line-height:'+u(40)+'">(Total)</div></div>')+
+   fb(1518,215,420,200,bx,'<div style="height:'+u(72)+';border-bottom:'+u(2.5)+' solid #000;text-align:center;font-weight:700;font-size:'+u(48)+';line-height:'+u(70)+'">Sector</div><div style="text-align:center;font-weight:700;white-space:nowrap;font-size:'+u(fit(st,96,400,0.62))+';line-height:'+u(122)+'">'+esc(st)+'</div>')+
+   fb(1518,440,420,200,bx,'<div style="height:'+u(72)+';border-bottom:'+u(2.5)+' solid #000;text-align:center;font-weight:700;font-size:'+u(48)+';line-height:'+u(70)+'">N.º Pesqueiro</div><div style="text-align:center;font-weight:700;font-size:'+u(96)+';line-height:'+u(122)+'">'+esc(pq)+'</div>')+
+   fb(1518,665,420,280,bx,'<div style="height:'+u(72)+';border-bottom:'+u(2.5)+' solid #000;text-align:center;font-weight:700;font-size:'+u(48)+';line-height:'+u(70)+'">Pesagem</div>')+
    fb(173,566,360,70,'font-weight:700;font-size:'+u(40)+';line-height:'+u(70)+';white-space:nowrap','N.º Inscrição:')+
    fb(540,566,125,76,ul+'text-align:center;font-weight:700;font-size:'+u(48)+';line-height:'+u(70),esc(x.nr))+
    fb(173,700,160,70,'font-weight:700;font-size:'+u(40)+';line-height:'+u(70),'Nome:')+
-   fb(335,700,1070,78,ul+'font-weight:700;white-space:nowrap;font-size:'+u(fit(nm,48,1060,0.5))+';line-height:'+u(72),esc(nm))+
+   fb(335,700,1100,78,ul+'font-weight:700;white-space:nowrap;font-size:'+u(fit(nm,48,1090,0.62))+';line-height:'+u(72),esc(nm))+
    fb(173,836,160,70,'font-weight:700;font-size:'+u(40)+';line-height:'+u(70),'Clube:')+
-   fb(335,836,1070,74,ul+'font-weight:700;white-space:nowrap;font-size:'+u(fit(cl,48,1060,0.5))+';line-height:'+u(68),esc(cl));
-  var half=function(lab,top){return '<div class="half" style="top:'+top+'mm"><div class="tag">'+lab+'</div><div class="fl">'+form+'</div></div>'};
-  w.document.write('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>Folheto '+esc(x.nr)+' - '+esc(nm)+'</title><style>@page{size:'+G.pg+' portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{position:relative;width:'+G.W+'mm;height:'+G.H+'mm;overflow:hidden}.half{position:absolute;left:0;width:'+G.W+'mm;height:'+G.hh+'mm}.fl{box-sizing:content-box;position:absolute;left:'+G.l+'mm;top:'+G.t+'mm;width:'+G.w+'mm;height:'+G.h+'mm;--u:'+G.u+'mm;border:.35mm solid #000;background:#fff}.a{position:absolute;overflow:hidden}.tag{position:absolute;right:'+G.tr+'mm;top:'+G.tt+'mm;font-weight:700;font-size:'+G.tag+';letter-spacing:.05em}.cut{position:absolute;left:0;right:0;top:'+G.cut+'mm;border-top:.3mm dashed #777}.cutl{position:absolute;left:3mm;top:'+G.cl+'mm;font-size:9pt;color:#777;background:#fff;padding:0 1mm}@media screen{body{background:#ddd}.pg{background:#fff;margin:0 auto}}</style></head><body><div class="pg">'+half('ORIGINAL',0)+half('DUPLICADO',G.hh)+'<div class="cut"></div><div class="cutl">✂</div></div><script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');
+   fb(335,836,1100,74,ul+'font-weight:700;white-space:nowrap;font-size:'+u(fit(cl,48,1090,0.62))+';line-height:'+u(68),esc(cl));
+  var half=function(lab,top){return '<div class="half" style="top:'+top+'mm"><div class="fl"><div class="tag">'+lab+'</div>'+form+'</div></div>'};
+  w.document.write('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>Folheto '+esc(x.nr)+' - '+esc(nm)+'</title><style>@page{size:'+G.pg+' portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{position:relative;width:'+G.W+'mm;height:'+G.H+'mm;overflow:hidden}.half{position:absolute;left:0;width:'+G.W+'mm;height:'+G.hh+'mm}.fl{box-sizing:content-box;position:absolute;left:'+G.l+'mm;top:'+G.t+'mm;width:'+G.w+'mm;height:'+G.h+'mm;--u:'+G.u+'mm;border:.35mm solid #000;background:#fff}.a{position:absolute;overflow:hidden}.tag{position:absolute;right:calc(var(--u)*70);top:calc(var(--u)*24);font-weight:700;font-size:calc(var(--u)*44);letter-spacing:.05em}.cut{position:absolute;left:0;right:0;top:'+G.cut+'mm;border-top:.3mm dashed #777}.cutl{position:absolute;left:3mm;top:'+G.cl+'mm;font-size:9pt;color:#777;background:#fff;padding:0 1mm}@media screen{body{background:#ddd}.pg{background:#fff;margin:0 auto}}</style></head><body><div class="pg">'+half('ORIGINAL',0)+half('DUPLICADO',G.hh)+'<div class="cut"></div><div class="cutl">✂</div></div><script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');
   w.document.close();
 }
 function outPng(name,title,head,rows){
@@ -1265,7 +1301,7 @@ function buildList0(o){
     sheets=[['Por associações',[head].concat(rows)]].concat(ord.map(function(k){return [shName(k,used),[head].concat(grp[k])]}));
     return {title:listTitle('assoc',p),sub:'Só federados · '+mlab+' · '+l.length+' participante(s)'+(p.local?' · '+p.local:''),head:head,rows:rows,base:'associacoes-'+tag,sheet:'Por associações',sheets:sheets};
   }
-  var fase=o.fase||'insc';if(fase==='geral'&&!isMaster(p))fase='clas';
+  var fase=o.fase||'insc',xsh=null;if(fase==='geral'&&!isMaster(p)&&!mods.some(function(m){return nSec(p.cfg[m])>1}))fase='clas';
   var hasSec=mods.some(function(m){var c=p.cfg[m];return nSec(c)>1||c.subs});
   if(fase==='insc'){
     head=PHEAD;
@@ -1278,22 +1314,28 @@ function buildList0(o){
         rows.push(pre(m).concat([q.s?q.x.pq:''],hasSec?[secTxt(c,q.s)]:[],[q.x.nr,nome(q.x),q.x.clube||''],fase==='pes'?[q.x.peso!=null?fmtKg(q.x.peso):'']:[]));
       });
     });
+  }else if(fase==='geral'&&isMaster(p)){
+    var gp=pz(p).g,s1=['Setor','Pesqueiro','Peso (kg)','Pontos'];
+    head=pre('Modalidade').concat(['Posição','Nome','Clube'],s1.map(function(t){return 'Dia 1 · '+t}),s1.map(function(t){return 'Dia 2 · '+t}),['Peso total (kg)','Total de pontos'],gp>0?['Prémio']:[]);
+    mods.forEach(function(m){geralMaster(p,m).filter(function(g){return tipoOk(g.p,tp)}).forEach(function(g){rows.push(pre(m).concat([g.pos,nome(g.p),g.p.clube||'',g.m1?'':secNum(g.s1),g.m1?'':(g.q1>0?g.q1:''),g.m1?'':fmtKg(g.w1),fmtPts(g.p1),g.m2?'':secNum(g.s2),g.m2?'':(g.q2>0?g.q2:''),g.m2?'':fmtKg(g.w2),fmtPts(g.p2),fmtKg(g.w),fmtPts(g.pts)],gp>0?[g.pos<=gp?'Sim':'']:[]))})});
+    if(o.fmt==='xlsx'||o.xl)xsh=mods.map(function(m){return geralSheetM(p,m,function(x){return tipoOk(x,tp)})});
   }else if(fase==='geral'){
-    head=pre('Modalidade').concat(['Posição','Nome','Clube','Peso dia 1 (kg)','Pontos dia 1','Peso dia 2 (kg)','Pontos dia 2','Peso total (kg)','Total de pontos']);
-    mods.forEach(function(m){geralMaster(p,m).filter(function(g){return tipoOk(g.p,tp)}).forEach(function(g){rows.push(pre(m).concat([g.pos,nome(g.p),g.p.clube||'',g.m1?'':fmtKg(g.w1),fmtPts(g.p1),g.m2?'':fmtKg(g.w2),fmtPts(g.p2),fmtKg(g.w),fmtPts(g.pts)]))})});
+    var gq=pz(p).g;
+    head=pre('Modalidade').concat(['Posição','Nome','Clube','Sector','Pesqueiro','Peso (kg)'],gq>0?['Prémio']:[]);
+    mods.forEach(function(m){geralInd(p,m).filter(function(g){return tipoOk(g.p,tp)}).forEach(function(g){rows.push(pre(m).concat([g.pos,nome(g.p),g.p.clube||'',secNum(g.s),g.q>0?g.q:'',fmtKg(g.key)],gq>0?[g.pos<=gq?'Sim':'']:[]))})});
   }else{
-    head=pre('Modalidade').concat(['Posição','Nome','Clube','Pesqueiro'],hasSec?['Sector / Subsector']:[],['Pontos','Peso (kg)']);
+    head=pre('Modalidade').concat(['Posição','Nome','Clube','Sector','Pesqueiro','Pontos','Peso (kg)']);
     mods.forEach(function(m){
       var c=p.cfg[m];
       groupsInd(p,m).forEach(function(g){g.list.filter(function(o2){return tipoOk(o2.p,tp)}).forEach(function(o2){
-        rows.push(pre(m).concat([o2.pos,nome(o2.p),o2.p.clube||'',o2.p.pq>0?o2.p.pq:''],hasSec?[secTxt(c,o2.s)]:[],[fmtPts(o2.pts),fmtKg(o2.key)]));
+        rows.push(pre(m).concat([o2.pos,nome(o2.p),o2.p.clube||'',secNum(o2.s),o2.q>0?o2.q:(o2.p.pq>0?o2.p.pq:''),fmtPts(o2.pts),fmtKg(o2.key)]));
       })});
     });
   }
   title=listTitle(fase,p);
   sub=FASELAB[fase]+' · '+mlab+(tp!=='todos'?' · '+TIPLAB[tp]:'')+' · '+rows.length+' linha(s)'+(p.local?' · '+p.local:'');
   base=fase+'-'+tag+(isMaster(p)&&fase!=='geral'&&fase!=='insc'?'-dia'+(p.dia||1):'')+'-'+slug(mlab)+(tp!=='todos'?'-'+tp:'');
-  return {title:title,sub:sub,head:head,rows:rows,base:base,sheet:FASELAB[fase]};
+  return {title:title,sub:sub,head:head,rows:rows,base:base,sheet:FASELAB[fase],sheets:xsh||undefined};
 }
 function expGo(fmt,o){
   var d=buildList(o);if(!d)return;
@@ -1317,7 +1359,7 @@ function pgLis(){
   var act=activeMods(p),a=ui.lk==='assoc';
   if(ui.lm!=='todas'&&act.indexOf(ui.lm)<0)ui.lm='todas';
   var so=function(id,lab,opts,val,dis){return '<label class="f"><span>'+lab+'</span><select id="'+id+'"'+(dis?' disabled':'')+'>'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'};
-  var fs=so('lf','Fase',[['insc','Inscritos'],['sort','Sorteio'],['pes','Pesagens'],['clas',isMaster(p)?'Classificação do dia':'Classificação']].concat(isMaster(p)?[['geral','Classificação geral (dois dias)']]:[]),a?'insc':ui.lf,a);
+  var fs=so('lf','Fase',[['insc','Inscritos'],['sort','Sorteio'],['pes','Pesagens'],['clas',isMaster(p)?'Classificação do dia':'Classificação']].concat(isMaster(p)?[['geral','Classificação geral (dois dias)']]:(hasSecP(p)?[['geral','Classificação geral']]:[])),a?'insc':ui.lf,a);
   var dsel=isMaster(p)?so('ld','Dia',[['1','Dia 1 · '+fmtDate(p.data)],['2','Dia 2 · '+(p.data2?fmtDate(p.data2):'sem data')]],ui.ld||String(p.dia||1),a||ui.lf==='insc'||ui.lf==='geral'):'';
   var ms=so('lm','Modalidade',[['todas','Todas']].concat(act.map(function(m){return [m,MLAB[m]]})),ui.lm);
   var ts=so('lt','Tipo de inscrição',[['todos','Todos'],['fed','Federados'],['nfed','Não federados'],['semclube','Sem clube']],a?'todos':ui.lt,a);
@@ -1466,10 +1508,10 @@ function act(a,el){
   if(a==='posterDel'){p.cartaz='';save();render();return}
   if(a==='pay'){var x=S.parts.find(function(q){return q.id===id});x.pago=!x.pago;save();render();return}
   if(a==='pf'){ui.pf=v;render();return}
-  if(a==='ps'){ui.ps=v;render();return}
+  if(a==='ps'){ui.ps=v;ui.psAll=(v==='todos');render();return}
   if(a==='im'){ui.im=v;render();return}
   if(a==='cm'){ui.cm=v;render();return}
-  if(a==='mod'){ui.mod=v;ui.ps='todos';render();return}
+  if(a==='mod'){ui.mod=v;ui.ps='todos';ui.psAll=false;render();return}
   if(a==='goMod'){ui.mod=v;go('clas');return}
   if(a==='finalClas'){if(!warnMissing(p,v)){ui.mod=v;go('clas')}return}
   if(a==='firstMiss'){warnMissing(p,curMod(p));return}
@@ -1482,7 +1524,7 @@ function act(a,el){
   if(a==='bkAllow'){bkAllow();return}
   if(a==='bkNow'){bkWrite().then(function(ok){toast(ok?'Cópia guardada na pasta («'+BK.lastName+'»).':'Não foi possível gravar na pasta.')});return}
   if(a==='updNow'){toast('A procurar atualização…');var go2=function(){setTimeout(function(){location.reload()},500)};if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(function(r){return r?r.update():0}).then(go2,go2)}else go2();return}
-  if(a==='dia'){if(!p||!isMaster(p))return;ui.editPes=false;if(v==='geral')ui.geral=true;else{ui.geral=false;setDia(p,parseInt(v,10))}ui.ps='todos';ui.editSort='';render();return}
+  if(a==='dia'){if(!p||!isMaster(p))return;ui.editPes=false;if(v==='geral')ui.geral=true;else{ui.geral=false;setDia(p,parseInt(v,10))}ui.ps='todos';ui.psAll=false;ui.editSort='';render();return}
   if(a==='relock'&&p&&isAdmin()){p.desbloq=false;save();render();toast('Bloqueio reposto.');return}
   if(a==='modToggle'){
     var on=p.cfg[v].ativa;
@@ -1508,7 +1550,7 @@ function act(a,el){
   if(a==='calToProva'){var cc=S.cal.find(function(q){return q.id===id});if(!cc||!isClubOrg(cc.org)){toast('Só podes criar provas organizadas pelo clube.');return}var np={id:uid(),nome:cc.prova,local:cc.local,data:cc.data,hConc:'',hInicio:'',obs:cc.org?'Organização: '+cc.org:'',valor:20,cartaz:'',regul:'',fonte:'Clube',org:cc.org||CLUBE,calId:cc.id,cfg:defCfg()};S.provas.push(np);S.cur=np.id;S.exemplo=false;save();ui.page='provas';render();window.scrollTo(0,0);toast('Prova criada a partir do calendário.');return}
   if(a==='calTpl')return saveSheets('modelo-calendario',[['Calendário',[['Data','Prova','Local','Organização'],['2027-05-02','Nome da prova','Local da prova','Clube organizador']]]]);
   if(a==='exp')return doExport(v);
-  if(a==='folheto'){var xf=S.parts.find(function(q){return q.id===id});if(xf&&p)outFolheto(p,xf,(($('#folFmt')||{}).value)||'a4');return}
+  if(a==='folheto'){var xf=S.parts.find(function(q){return q.id===id});if(xf&&p)outFolheto(p,xf,(($('#folFmt')||{}).value)||'a4',parseInt((($('#folDia')||{}).value)||(p.dia||1),10));return}
   if(a==='pessTplW')return docxTemplate();
   if(a==='fullBackup'){if(!isAdmin())return;saveFile('copia-completa-pesca-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({tipo:'backup-completo',versao:VERSION,dados:S,users:loadUsers()}));return}
   if(LOCKACTS.test(a||'')&&a!=='pessTplW'&&lockedMsg())return;
@@ -1555,7 +1597,7 @@ function onField(e){
   var t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;
   var pl=cur();if(pl&&pl.encerrada&&k!=='user'){if(e.type==='change'){toast('A prova está encerrada. Reabre-a em Classificações.');render()}return}
   var f0=t.dataset.f;
-  if((k==='prova'&&f0!=='premioN'&&f0!=='premioModo')||k==='cfg'||k==='row'){if(provaLocked()){if(e.type==='change')render();return}}
+  if((k==='prova'&&f0!=='premioN'&&f0!=='premioG'&&f0!=='premioModo')||k==='cfg'||k==='row'){if(provaLocked()){if(e.type==='change')render();return}}
   if(k==='part'&&f0==='valor'){var lm0=lockMsg('pag');if(lm0){if(e.type==='change'){toast(lm0);render()}return}}
   if(t.dataset.t==='kg'){if(e.type==='change')commitKg(t);return}
   var v=t.value,ty=t.dataset.t;
@@ -1566,7 +1608,7 @@ function onField(e){
   var p=cur(),o=null;
   if(k==='prova')o=p;
   else if(k==='part')o=S.parts.find(function(x){return x.id===t.dataset.id});
-  else if(k==='cfg')o=p&&p.cfg[ui.cm];
+  else if(k==='cfg'){o=p&&p.cfg[ui.cm];if(o&&f0==='clsInd')o.clsSet=true}
   else if(k==='row'&&p){MODS.forEach(function(m){var r=p.cfg[m].setores.find(function(x){return x.id===t.dataset.id});if(r)o=r})}
   if(!o)return;
   var f=t.dataset.f;
@@ -1584,7 +1626,17 @@ document.addEventListener('keydown',function(e){
   var t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.t!=='kg')return;
   e.preventDefault();if(!commitKg(t))return;
   var all=[].slice.call(document.querySelectorAll('#pesrows input[data-t="kg"]:not([disabled])')),nx=all[all.indexOf(t)+1];
-  if(nx){nx.focus();nx.select()}else{t.blur();var pp=cur();if(pp)warnMissing(pp,curMod(pp))}
+  if(nx){nx.focus();nx.select();return}
+  t.blur();var pp=cur();if(!pp)return;var mm=curMod(pp);
+  if(ui.ps!=='todos'){
+    var sl2=slotsOf(pp,mm),secs=[];sl2.forEach(function(q){if(secs.indexOf(q.setor)<0)secs.push(q.setor)});
+    var miss=partsMod(pp,mm).filter(function(q){var sq=q.pq>0?sl2[q.pq-1]:null;return sq&&sq.setor===ui.ps&&q.peso==null});
+    if(miss.length){toast('Faltam '+miss.length+' peso(s) no Sector '+ui.ps+'.');var el2=document.querySelector('#pesrows input[data-id="'+miss[0].id+'"]');if(el2){el2.scrollIntoView({block:'center'});el2.focus()}return}
+    var nxs=secs[secs.indexOf(ui.ps)+1];
+    if(nxs){var ant=ui.ps;ui.ps=nxs;ui.psAll=false;render();toast('Sector '+ant+' completo. Segue o Sector '+nxs+'.');var f2=document.querySelector('#pesrows input[data-t="kg"]:not([disabled])');if(f2){f2.focus()}return}
+    ui.ps='todos';ui.psAll=true;render();toast('Todos os sectores pesados. Total.');warnMissing(pp,mm);return
+  }
+  warnMissing(pp,mm)
 });
 document.addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.sortpq){ui.sortDraft=ui.sortDraft||{};ui.sortDraft[t.dataset.id]=t.value;markSortDup();return}onField(e)});
 document.addEventListener('change',function(e){
@@ -1593,7 +1645,7 @@ document.addEventListener('change',function(e){
   if(t.dataset&&t.dataset.userrole){changeRole(t.dataset.user,t.value);return}
   if(t.dataset&&t.dataset.userperm&&isAdmin()){var ul=loadUsers(),ux=ul.find(function(q){return q.u===t.dataset.user});if(ux){var ps=userPerms(ux).slice(),ix=ps.indexOf(t.dataset.p);if(t.checked&&ix<0)ps.push(t.dataset.p);if(!t.checked&&ix>=0)ps.splice(ix,1);ux.perm=ps;saveUsers(ul);refreshMe();toast('Acessos de '+ux.u+' atualizados.')}return}
   if(t.dataset&&t.dataset.k)onField(e);
-  if(t.id==='modSel'){ui.editPes=false;ui.mod=t.value;ui.ps='todos';render();return}
+  if(t.id==='modSel'){ui.editPes=false;ui.mod=t.value;ui.ps='todos';ui.psAll=false;render();return}
   if(t.id==='lf'||t.id==='lm'||t.id==='lt'||t.id==='lk'||t.id==='ld'){ui[t.id]=t.value;render();return}
   if(t.id==='curProva'){S.cur=t.value;save();ui.ask='';render()}
   else if(t.id==='a_cl'){var as0=autoAssoc(t.value.trim(),$('#a_as').value);if(as0)$('#a_as').value=as0}
@@ -1601,6 +1653,7 @@ document.addEventListener('change',function(e){
   else if(t.id==='pessFile'&&t.files[0]){importPessoas(t.files[0],$('#pessTipo').value);t.value=''}
   else if(t.id==='refFile'&&t.files[0]&&isAdmin()){importRefs(t.files[0]);t.value=''}
   else if(t.id==='calFile'&&t.files[0]){importCal(t.files[0]);t.value=''}
+  else if(t.id==='impFullSetup'&&t.files[0]&&!me){t.files[0].text().then(function(tx){try{var o=JSON.parse(tx);if(!o||o.tipo!=='backup-completo'||!o.dados||!Array.isArray(o.dados.provas)||!Array.isArray(o.dados.parts)||!Array.isArray(o.users)||!o.users.length)throw 0;var okU=o.users.every(function(u){return u&&typeof u.u==='string'&&u.u&&u.s&&u.h&&ROLES[u.role]});if(!okU||!nAdmins(o.users))throw 0;S=o.dados;migrate();save();saveUsers(o.users);authShow('login','Cópia importada. Entra com o utilizador e a palavra-passe que te foram atribuídos.')}catch(e){var er=$('#authErr');if(er)er.textContent='Ficheiro de cópia completa inválido.'}});t.value=''}
   else if(t.id==='impFull'&&t.files[0]&&isAdmin()){t.files[0].text().then(function(tx){try{var o=JSON.parse(tx);if(!o||o.tipo!=='backup-completo'||!o.dados||!Array.isArray(o.dados.provas)||!Array.isArray(o.dados.parts)||!Array.isArray(o.users)||!o.users.length)throw 0;var okU=o.users.every(function(u){return u&&typeof u.u==='string'&&u.u&&u.s&&u.h&&ROLES[u.role]});if(!okU||!nAdmins(o.users))throw 0;S=o.dados;migrate();save();saveUsers(o.users);var m=findUser(me.u);if(!m){toast('Cópia importada. A tua conta não existe na cópia: entra de novo.');logout();return}me=m;ui.page='inicio';render();toast('Cópia completa importada.')}catch(e){toast('Ficheiro de cópia completa inválido.')}});t.value=''}
   else if(t.id==='impUsers'&&t.files[0]&&isAdmin()){t.files[0].text().then(function(tx){try{var o=JSON.parse(tx);if(!o||o.tipo!=='backup-contas'||!Array.isArray(o.users)||!o.users.length)throw 0;var ok=o.users.every(function(u){return u&&typeof u.u==='string'&&u.u&&u.s&&u.h&&ROLES[u.role]});if(!ok||!nAdmins(o.users))throw 0;saveUsers(o.users.map(function(u){var r={u:u.u,s:u.s,h:u.h,role:u.role};if(Array.isArray(u.perm))r.perm=u.perm;return r}));var m=findUser(me.u);if(!m){toast('Contas importadas. A tua conta não existe na cópia: entra de novo.');logout();return}me=m;refreshMe();render();toast('Contas importadas.')}catch(e){toast('Ficheiro de contas inválido.')}});t.value=''}
   else if(t.id==='impJson'&&t.files[0]&&isAdmin()){t.files[0].text().then(function(tx){try{var o=JSON.parse(tx);if(!o||!Array.isArray(o.provas)||!Array.isArray(o.parts))throw 0;S=o;migrate();save();ui.page='inicio';render();toast('Cópia importada.')}catch(x){toast('Ficheiro inválido.')}});t.value=''}
@@ -1676,7 +1729,7 @@ function sha256(str){
 }
 function pwHash(salt,pw){var x=salt+':'+pw;for(var i=0;i<2000;i++)x=sha256(x+salt);return x}
 function newSalt(){var a=new Uint8Array(16);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256)}return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-var VERSION='2026.11.26-3';
+var VERSION='2026.11.28-1';
 var KA='pesca-acesso-v1',KU='pesca-utilizadores-v2',SK='pesca-sessao-v2',auth={fails:0,lock:0,ask:false},me=null;
 var ROLES={admin:'Administrador',work:'Utilizador de trabalho'};
 function saveUsers(l){try{localStorage.setItem(KU,JSON.stringify({v:2,users:l}));return true}catch(e){return false}}
@@ -1698,7 +1751,7 @@ var SHOWPW='<label class="chk"><input type="checkbox" data-showpw> Mostrar palav
 function authShow(mode,msg){
   var el=$('#auth'),lg=document.querySelector('.clubmark'),brand='<div class="authbrand">'+(lg?'<img class="clubmark" alt="" src="'+lg.getAttribute('src')+'">':'')+'<div class="clubtxt"><b>Clube de Amadores de Caça e Pesca do Pego</b><span>Secção de Pesca</span><em>Administração</em></div></div>';
   var err='<p id="authErr" class="autherr" role="alert">'+esc(msg||'')+'</p>',body;
-  if(mode==='setup')body='<h2>Primeiro acesso</h2><form id="setupForm" class="authform" autocomplete="on">'+fld('Utilizador','<input id="s_u" autocomplete="username" required>')+pwF('Palavra-passe (mínimo 4 caracteres)','s_p','new-password')+pwF('Repetir palavra-passe','s_p2','new-password')+SHOWPW+err+'<button class="btn authbtn" type="submit">Criar conta e entrar</button></form>';
+  if(mode==='setup')body='<h2>Primeiro acesso</h2><form id="setupForm" class="authform" autocomplete="on">'+fld('Utilizador','<input id="s_u" autocomplete="username" required>')+pwF('Palavra-passe (mínimo 4 caracteres)','s_p','new-password')+pwF('Repetir palavra-passe','s_p2','new-password')+SHOWPW+err+'<button class="btn authbtn" type="submit">Criar conta e entrar</button></form><p class="small muted" style="margin:14px 0 6px">Recebeste uma cópia completa com o teu utilizador e palavra-passe? Importa-a aqui em vez de criar conta.</p><label class="btn alt" style="cursor:pointer">Importar cópia completa<input type="file" id="impFullSetup" accept=".json,application/json" hidden></label>';
   else if(mode==='forgot')body='<h2>Esqueci-me da palavra-passe</h2><p style="margin:0">Não é possível recuperar a palavra-passe. Se existir outro Administrador, pede-lhe para a repor em Definições. Se não, é preciso apagar todos os dados guardados neste computador (provas, inscrições, pesagens, calendário e utilizadores) e criar de novo a conta de Administrador.</p><div class="row">'+(auth.ask?'<button class="btn danger" data-act="authWipe">Confirmar: apagar tudo</button><button class="btn alt" data-act="authBack">Cancelar</button>':'<button class="btn danger" data-act="authAskWipe">Apagar tudo e recomeçar</button><button class="btn alt" data-act="authBack">Voltar</button>')+'</div>';
   else body='<h2>Entrar</h2><form id="loginForm" class="authform" autocomplete="on">'+fld('Utilizador','<input id="l_u" autocomplete="username" required>')+pwF('Palavra-passe','l_p','current-password')+SHOWPW+err+'<button class="btn authbtn" type="submit">Entrar</button></form><button type="button" class="linkbtn" data-act="authForgot">Esqueci-me da palavra-passe</button>';
   el.innerHTML='<div class="authcard">'+brand+body+'</div>';
