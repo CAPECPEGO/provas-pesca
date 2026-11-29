@@ -232,6 +232,8 @@ dl.info dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 'use strict';
 var KEY='pesca-gestao-v2';
 var ONLINE=!!(window.claude&&window.claude.use);
+var SRV=!ONLINE&&!!window.PESCA_SERVER;
+var SY={tok:null,last:{},since:0,first:false,busy:false,again:false,t:null,err:'',lastOk:'',ask:false,expired:false,net:true,o:0,conf:0};
 var CLOUD={db:null,st:'init',role:'admin',last:{},raw:{},got:{},ready:false,shown:false,name:'',dirty:false,busy:false,t:null,err:'',o:0};
 var MODS=['Bóia','Feeder'];
 var REF=[["ARNPD","Associação Regional Norte de Pesca Desportiva","Amadores de Pesca de Felgueiras"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Clube de Pesca e Caça de Penafiel"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Amadores de Pesca do Marco"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Recreativa da Torre"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Clube de Pesca de Competição Amorim & Dias"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Futebol Clube Aliviada"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Cultural Recreativa e Desportiva Aqui del Rei"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Clube Propaganda da Natação"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Clube de Caça e Pesca Casa Filipe"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Clube de Pesca do Faial"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Recreativa e Cultural Bem Fazer - Vai Avante"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Independentes Clube Pesca Desportiva"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Centro Popular de Trabalhadores de Riba d'Ave"],["ARNPD","Associação Regional Norte de Pesca Desportiva","CIDEP - Centro de Iniciação Desportiva Escolar Popular"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Amadores de Pesca de Alpendurada"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Desportiva Unificada Famalicense (ADUFA)"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Desportiva, Recreativa e Cultural de Gilmonde"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Pesca Desportiva Ribeirão"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Associação Pesca Desportiva Tílias-Landinense"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Clube de Caça e Pesca Celorico de Basto"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Clube de Pesca Desportiva de Lemenhe"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Clube de Pesca e Caça do Campo"],["ARNPD","Associação Regional Norte de Pesca Desportiva","Sport Clube Maria da Fonte"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Pesca e Caça de Resende"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Associação Cultural e Desportiva Fernão Magalhães"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Associação de Pesca Desportiva do Concelho de Murça"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Caça e Pesca de Moncorvo"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube Amadores de Pesca da Régua"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Caça e Pesca de Mirandela"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Caça e Pesca de Mondim de Basto"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Caça e Pesca do Alto Douro"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Caça e Pesca os Barrosões"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Caça e Pesca Vermelho Salmão"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Pesca de Competição Reguense"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube de Tiro, Caça e Pesca de Valpaços"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube Desportivo Caça e Pesca Pedras Salgadas"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube Flaviense de Caça e Pesca Desportiva"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube Fluvial Florestal Resende"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube Transmontano de Pesca de Competição"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Clube Vilarealense de Pesca Desportiva"],["APTA","Associação de Pesca de Trás-os-Montes e Alto Douro","Grupo Pesca Competição de Vila Real"],["ARPDABL","Associação Regional de Pesca Desportiva de Aveiro e Beira Litoral","Grupo Amigos da Pesca - Barros & Trabucco"],["ARPDABL","Associação Regional de Pesca Desportiva de Aveiro e Beira Litoral","Centro Cultural de Barrô"],["ARPDABL","Associação Regional de Pesca Desportiva de Aveiro e Beira Litoral","Clube de Pesca de Viseu"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Associação Desportiva de Figueiró dos Vinhos"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","ACM - Associação Cristã da Mocidade"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Clube Recreativo do Calhabé"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Casa do Povo de Mangualde"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Grupo Desportivo Lispesca"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Clube de Pesca Desportiva de Vila Nova de Poiares"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Casa do Povo de Vila Nova de Anços"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Clube de Pesca de Penacova"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Folhadosa Fishing Team"],["ARBPD","Associação Regional das Beiras de Pesca Desportiva","Clube Desportivo Carapinheirense"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Eborense Amadores de Pesca Desportiva"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Desportivo 'Os Águias'"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Grupo Pesca Desportiva à Linha"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Amadores de Pesca do Ribatejo"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Amadores de Pesca e Caça do Pego"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Amadores de Pesca do Entroncamento"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Coruche Pesca Desportiva"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Associação Desportiva Albipesca"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Grupo Desportivo de Benavente"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Casa do Benfica em Castelo Branco"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Amadores de Pesca do Almonda"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube de Pesca da Golegã"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Pica e Puxa - APD F. Salvaterra"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clupedesta"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Amadores de Pesca de Vale de Santarém"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Boia Benfica do Ribatejo"],["1ª ARPDR","1ª Associação Regional de Pesca Desportiva de Rio","Clube Desportivo Águias do Sorraia"],["ARCPD","Associação Regional Centro de Pesca Desportiva","Clube Amadores de Pesca da Castanheira"],["ARCPD","Associação Regional Centro de Pesca Desportiva","Sport Lisboa e Benfica"],["ARCPD","Associação Regional Centro de Pesca Desportiva","Sporting Clube de Portugal"],["ARCPD","Associação Regional Centro de Pesca Desportiva","Sodarca Garbolino"],["ARCPD","Associação Regional Centro de Pesca Desportiva","Clube Galp"],["ARCPD","Associação Regional Centro de Pesca Desportiva","Clube Pesca Competição First Bait"],["ARCPD","Associação Regional Centro de Pesca Desportiva","Clube Amadores de Pesca de Lisboa"],["ARCPD","Associação Regional Centro de Pesca Desportiva","Grupo Desportivo de Azambuja"],["ARBAPD","Associação Regional do Baixo Alentejo de Pesca Desportiva","Clube Mourense Amadores de Pesca e Caça Desportiva"],["ARBAPD","Associação Regional do Baixo Alentejo de Pesca Desportiva","Clube de Pesca Desportiva de Mértola"],["ARBAPD","Associação Regional do Baixo Alentejo de Pesca Desportiva","Clube Amadores de Pesca do Baixo Alentejo"]];
@@ -265,7 +267,7 @@ var NAV=[['inicio','Início'],['provas','Provas'],['inscr','Inscrições'],['pag
 function newCfg(ativa,rows,subs){return {ativa:ativa,subs:!!subs,setores:rows,sorteio:'setor',clsInd:'geral',clsCol:'clube',metodo:'pontos',contam:0,soFed:true,desempate:'peso'}}
 function defCfg(){return {'Bóia':newCfg(true,[{id:uid(),setor:'A',sub:'',n:10}],false),'Feeder':newCfg(false,[{id:uid(),setor:'Feeder',sub:'',n:10}],false)}}
 function load(){if(ONLINE)return null;try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
-function save(){if(ONLINE){try{sessionStorage.setItem('pesca-cur',S.cur||'')}catch(e){}cloudSched();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof bkSched==='function')bkSched()}
+function save(){if(ONLINE){try{sessionStorage.setItem('pesca-cur',S.cur||'')}catch(e){}cloudSched();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(SRV)srvSched();if(typeof bkSched==='function')bkSched()}
 function seed(){
   var pid='p1';
   var cb=newCfg(true,[{id:uid(),setor:'A',sub:'1',n:4},{id:uid(),setor:'A',sub:'2',n:4},{id:uid(),setor:'A',sub:'3',n:4}],true);
@@ -326,8 +328,9 @@ function migrate(){
   relink();
 }
 var S=load();
-if(!S||!Array.isArray(S.provas)||!Array.isArray(S.parts))S=seed();
-if(ONLINE){var cur0='';try{cur0=sessionStorage.getItem('pesca-cur')||''}catch(e){}S.exemplo=false;S.cur=cur0||null;S.provas=[];S.parts=[];S.cal=[];S.calIgn=[]}
+var fresh0=!S||!Array.isArray(S.provas)||!Array.isArray(S.parts);
+if(fresh0)S=seed();
+if(ONLINE||(SRV&&fresh0)){var cur0='';try{cur0=ONLINE?(sessionStorage.getItem('pesca-cur')||''):''}catch(e){}S.exemplo=false;S.cur=cur0||null;S.provas=[];S.parts=[];S.cal=[];S.calIgn=[]}
 migrate();
 var ui={page:'inicio',pf:'todos',cf:'todos',q:'',im:'todas',cm:'Bóia',mod:'Bóia',ps:'todos',ask:'',pwFor:'',editSort:'',sortDraft:{},editId:'',editProva:'',editPes:false,lf:'insc',ld:'',lm:'todas',lt:'todos',lk:'lista',geral:false,warnMiss:false,defSec:'',pq:'',wq:'',rq:''};
 
@@ -834,6 +837,14 @@ function bkInit(){
 }
 function bkSched(){}
 function bkSoon(){}
+async function bkNow(){
+  if(!BK.h)return false;
+  if(BK.st!=='ok'){
+    try{var pm=await BK.h.requestPermission({mode:'readwrite'});if(pm!=='granted'){toast('Sem autorização, o Chrome não deixa gravar na pasta. Usa «Exportar cópia completa» para guardar em Transferências.');return null}BK.st='ok'}
+    catch(e){toast('Não foi possível autorizar a pasta.');return null}
+  }
+  return bkWrite();
+}
 async function bkWrite(){
   if(BK.st!=='ok'||!BK.h)return false;
   var d=new Date(),z=function(n){return String(n).padStart(2,'0')},json=bkJson();
@@ -855,14 +866,13 @@ function bkAuto(){
   if(!bkOk)return '<p style="margin:0 0 12px">Este navegador não consegue gravar numa pasta sozinho. Abre a aplicação no Google Chrome para guardar cópias diretamente numa pasta.</p>';
   var x;
   if(BK.st==='ok')x='<p style="margin:0 0 12px">Pasta das cópias: <b>«'+esc(BK.name)+'»</b>.'+(BK.last?' Última cópia feita às '+BK.last+' ('+esc(BK.lastName)+').':' Ainda não fizeste nenhuma cópia nesta sessão.')+'</p><div class="row"><button class="btn" data-act="bkNow">Fazer cópia agora</button><button class="btn alt" data-act="bkChoose">Mudar de pasta</button></div>';
-  else if(BK.st==='ask')x='<p style="margin:0 0 12px">A pasta «'+esc(BK.name)+'» está escolhida, mas o Chrome precisa da tua autorização nesta sessão.</p><div class="row"><button class="btn" data-act="bkAllow">Permitir</button><button class="btn alt" data-act="bkChoose">Mudar de pasta</button></div>';
+  else if(BK.st==='ask')x='<p style="margin:0 0 12px">Pasta das cópias: <b>«'+esc(BK.name)+'»</b>. Ao carregares em «Fazer cópia agora», o Chrome pode pedir autorização para gravar na pasta: escolhe <b>«Permitir em cada visita»</b> para ele não voltar a perguntar. A cópia fica logo guardada, sem mais passos.</p><div class="row"><button class="btn" data-act="bkNow">Fazer cópia agora</button><button class="btn alt" data-act="bkChoose">Mudar de pasta</button></div>';
   else x='<p style="margin:0 0 12px">Ainda não escolheste a pasta das cópias.</p><div class="row"><button class="btn" data-act="bkChoose">Escolher pasta de cópias</button></div>';
   return x+'<p class="small muted" style="margin:10px 0 0">A cópia é sempre manual: só é feita quando carregas em «Fazer cópia agora». Cada cópia fica num ficheiro novo, com a data e a hora no nome, e nenhum é apagado. Sugestão: faz uma cópia depois do sorteio, no fim de cada dia de pesagens e ao encerrar a prova, e no fim copia a pasta para uma pen. Para recuperar, usa «Importar cópia completa» em Versão e atualização.</p>';
 }
 function bkBanner(){if(ONLINE)return '';
   if(false)return '';
   if(!me||!bkOk)return '';
-  if(BK.st==='ask')return '<div class="banner"><span>Falta autorizar o Chrome a gravar na pasta das cópias «'+esc(BK.name)+'».</span><button type="button" class="btn sm" data-act="bkAllow">Permitir</button></div>';
   if(BK.st==='none'&&isAdmin()&&ui.page==='inicio'&&!S.exemplo)return '<div class="banner"><span>Ainda não escolheste a pasta das cópias de segurança.</span><button type="button" class="btn sm" data-act="bkChoose">Escolher pasta</button></div>';
   return '';
 }
@@ -870,15 +880,15 @@ function pgDef(){
   var adm=isAdmin();
   var bk='<div class="row"><button class="btn" data-act="fullBackup">Exportar cópia completa</button>'+(adm?'<label class="btn alt">Importar cópia completa<input type="file" id="impFull" accept=".json,application/json" hidden></label>':'')+'</div><p class="small muted" style="margin:10px 0 0">'+(ONLINE?'Os dados já ficam guardados online. A cópia completa serve para teres um ficheiro de segurança (por exemplo numa pen) ou para passares a prova para a aplicação instalada no portátil. Importar substitui tudo o que existe.':'A cópia completa inclui provas, inscrições, pagamentos, sorteios, pesagens, calendário, clubes e contas de utilizadores. Importar substitui tudo o que está neste computador. No fim de cada prova, guarda uma cópia na pen.')+'</p>';
   var rs='<p style="margin:0 0 12px">Remove todas as provas, participantes e calendário deste dispositivo. Os utilizadores e a lista de clubes mantêm-se.</p><div class="row">'+askBtn('fresh','Começar do zero','alt')+'</div>';
-  var opts=ONLINE?(adm?[['refs','Clubes e associações'],['backup','Cópia de segurança'],['reset','Começar do zero']]:[['backup','Cópia de segurança']]):(adm?[['users','Utilizadores']]:[]).concat([['mine','A minha palavra-passe']]).concat(adm?[['upd','Versão e atualização'],['refs','Clubes e associações'],['backup','Cópia de segurança'],['reset','Começar do zero']]:[]);
+  var opts=SRV?(adm?[['sync','Sincronização'],['upd','Versão e atualização'],['refs','Clubes e associações'],['backup','Cópia de segurança'],['reset','Começar do zero']]:[['sync','Sincronização'],['backup','Cópia de segurança']]):ONLINE?(adm?[['refs','Clubes e associações'],['backup','Cópia de segurança'],['reset','Começar do zero']]:[['backup','Cópia de segurança']]):(adm?[['users','Utilizadores']]:[]).concat([['mine','A minha palavra-passe']]).concat(adm?[['upd','Versão e atualização'],['refs','Clubes e associações'],['backup','Cópia de segurança'],['reset','Começar do zero']]:[]);
   if(!opts.some(function(o){return o[0]===ui.defSec}))ui.defSec='';
   var menu=panel('Definições',chips(opts,ui.defSec,'defSec')+(ui.defSec?'':'<p class="muted" style="margin:12px 0 0">Escolhe uma opção.</p>'));
-  var body=ui.defSec==='users'?usersPanel():ui.defSec==='mine'?myPwPanel():ui.defSec==='upd'?updPanel():ui.defSec==='refs'?pgRefs():ui.defSec==='backup'?panel('Cópia de segurança',(ONLINE?'':bkAuto()+'<div class="step">Cópia completa em ficheiro</div>')+bk):ui.defSec==='reset'?panel('Começar do zero',rs):'';
+  var body=ui.defSec==='sync'?syncPanel():ui.defSec==='users'?usersPanel():ui.defSec==='mine'?myPwPanel():ui.defSec==='upd'?updPanel():ui.defSec==='refs'?pgRefs():ui.defSec==='backup'?panel('Cópia de segurança',(ONLINE?'':bkAuto()+'<div class="step">Cópia completa em ficheiro</div>')+bk):ui.defSec==='reset'?panel('Começar do zero',rs):'';
   return menu+body;
 }
 
 var PAGES={inicio:pgInicio,provas:pgProvas,inscr:pgInscr,pag:pgPag,sort:pgSort,pes:pgPes,clas:pgClas,lis:pgLis,def:pgDef};
-function banner(){return (ONLINE&&CLOUD.role==='view'?'<div class="banner"><span>Tens acesso só de consulta: não podes alterar dados.</span></div>':'')+(ONLINE&&CLOUD.err?'<div class="banner"><span>'+esc(CLOUD.err)+'</span></div>':'')+bkBanner()+((S.exemplo&&isAdmin())?'<div class="banner"><span>Estás a ver dados de exemplo. Podes editar tudo para experimentar.</span>'+askBtn('fresh','Começar do zero','alt sm')+'</div>':'')}
+function banner(){return srvBanner()+(ONLINE&&CLOUD.role==='view'?'<div class="banner"><span>Tens acesso só de consulta: não podes alterar dados.</span></div>':'')+(ONLINE&&CLOUD.err?'<div class="banner"><span>'+esc(CLOUD.err)+'</span></div>':'')+bkBanner()+((S.exemplo&&isAdmin())?'<div class="banner"><span>Estás a ver dados de exemplo. Podes editar tudo para experimentar.</span>'+askBtn('fresh','Começar do zero','alt sm')+'</div>':'')}
 function anyDay(p,fn){return partsOf(p).some(function(x){return fn(x)||(x.alt&&fn(x.alt))})}
 function phase(p){if(!p)return 0;if(anyDay(p,function(o){return o.peso!=null}))return 2;return anyDay(p,function(o){return o.pq>0})?1:0}
 function lockMsg(pg,p){
@@ -899,7 +909,7 @@ function lockBanner(pg){
   if(p.desbloq&&phase(p)>0&&(pg==='provas'||pg==='inscr'||pg==='pag'||pg==='sort')&&isAdmin())return '<div class="banner okb"><span>Bloqueio levantado pelo Administrador.</span><button type="button" class="btn alt sm" data-act="relock">Bloquear de novo</button></div>';
   return '';
 }
-var KEEPACT=/^(theme|exp|expList|expView|lisExp|im|pf|cm|ps|mod|goMod|finalClas|open|newProva|defSec|backPes|calTpl|pessTplX|pessTplW|firstMiss|relock|askCancel|dia|folheto)$/;
+var KEEPACT=/^(theme|srvNow|srvUseServer|srvUseLocal|exp|expList|expView|lisExp|im|pf|cm|ps|mod|goMod|finalClas|open|newProva|defSec|backPes|calTpl|pessTplX|pessTplW|firstMiss|relock|askCancel|dia|folheto)$/;
 var KEEPID=/^(q|pq|wq|modSel|expTipo|folFmt|folDia|curProva|lf|lm|lt|lk|ld)$/;
 function roLock(){
   var root=document.getElementById('main');if(!root)return;
@@ -1027,7 +1037,7 @@ function xlsxBuild(sheets,hdr){
   sheets.forEach(function(s,si){
     var rows=s[1],w=[];
     rows.forEach(function(r){r.forEach(function(c,i){var l=String(c==null?'':c).length+2;if(!w[i]||w[i]<l)w[i]=l})});
-    if(hdr&&(!w[0]||w[0]<12))w[0]=12;
+    if(s[2]&&s[2].w)w=s[2].w.slice();else if(hdr&&(!w[0]||w[0]<12))w[0]=12;
     var x=X+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+RN+'">'+(w.length?'<cols>'+w.map(function(l,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.min(l||8,45)+'" customWidth="1"/>'}).join('')+'</cols>':'')+'<sheetData>';
     if(hdr)x+='<row r="1" ht="24" customHeight="1"><c r="B1" t="inlineStr" s="1"><is><t>'+xesc(CLUBE)+'</t></is></c></row><row r="2" ht="24" customHeight="1"><c r="B2" t="inlineStr"><is><t>'+xesc(CLUBSEC)+'</t></is></c></row><row r="3" ht="24" customHeight="1">'+(htitle?'<c r="B3" t="inlineStr" s="1"><is><t>'+xesc(htitle)+'</t></is></c>':'')+'</row>';
     rows.forEach(function(r,ri){
@@ -1122,17 +1132,21 @@ async function saveFile(name,data){
 }
 function saveSheets(name,sheets,hdr){return saveFile(name+'.xlsx',xlsxBuild(sheets,hdr))}
 
-function geralSheetM(p,m,keep){
-  var g=p.premioG==null?3:pz(p).g,pr=g>0,rows=[],n=pz(p).g;
-  var h1=['Posição','Nome','Clube','Dia 1','','','','Dia 2','','','','Totais',''],sub=['Setor','Pesqueiro','Peso (kg)','Pontos'];
-  var h2=['','',''].concat(sub,sub,['Peso total (kg)','Total de pontos']);
+function mHead(pr,off){
+  var o=off||0,sub=['Setor','Pesqueiro','Peso (kg)','Pontos'],h1=[],h2=[],mg=[],i;
+  for(i=0;i<o;i++){h1.push('Modalidade');h2.push('');mg.push([0,i,1,i])}
+  h1=h1.concat(['Posição','Nome','Clube','Dia 1','','','','Dia 2','','','','Totais','']);h2=h2.concat(['','',''],sub,sub,['Peso total (kg)','Total pontos']);
   if(pr){h1.push('Prémio');h2.push('')}
-  rows.push(h1);rows.push(h2);
+  mg=mg.concat([[0,o,1,o],[0,o+1,1,o+1],[0,o+2,1,o+2],[0,o+3,0,o+6],[0,o+7,0,o+10],[0,o+11,0,o+12]]);if(pr)mg.push([0,o+13,1,o+13]);
+  return {h:[h1,h2],mg:mg,bold:[o+11,o+12],leaf:(o?['Modalidade']:[]).concat(['Posição','Nome','Clube'],sub,sub,['Peso total (kg)','Total pontos'],pr?['Prémio']:[])};
+}
+function geralSheetM(p,m,keep){
+  var n=pz(p).g,pr=n>0,rows=[],H=mHead(pr,0);
+  rows.push(H.h[0]);rows.push(H.h[1]);
   geralMaster(p,m).filter(function(o){return !keep||keep(o.p)}).forEach(function(o){
     var r=[o.pos,nome(o.p),o.p.clube||'',o.m1?'':secNum(o.s1),o.m1?'':(o.q1>0?o.q1:''),o.m1?'':o.w1,o.p1,o.m2?'':secNum(o.s2),o.m2?'':(o.q2>0?o.q2:''),o.m2?'':o.w2,o.p2,o.w,o.pts];
     if(pr)r.push(o.pos<=n?'Sim':'');rows.push(r)});
-  var mg=[[0,0,1,0],[0,1,1,1],[0,2,1,2],[0,3,0,6],[0,7,0,10],[0,11,0,12]];if(pr)mg.push([0,13,1,13]);
-  return ['Geral '+m,rows,{hdr:2,merges:mg,ctr:[0,3,4,6,7,8,10],kg:[5,9,11],bold:[11,12]}];
+  return ['Geral '+m,rows,{hdr:2,merges:H.mg,ctr:[0,3,4,6,7,8,10,12].concat(pr?[13]:[]),kg:[5,9,11],bold:[11,12],w:[6.5,24,40,5,9,8,6.5,5,9,8,6.5,14,14].concat(pr?[7]:[])}];
 }
 function geralSheetI(p,m,keep){
   var n=pz(p).g,pr=n>0,rows=[['Posição','Nome','Clube','Setor','Pesqueiro','Peso (kg)'].concat(pr?['Prémio']:[])];
@@ -1218,12 +1232,18 @@ async function docxFile(filename,title,sub,header,rows,hdrOn){
 }
 function docxTemplate(){return docxFile('modelo-lista-participantes.docx','Lista de participantes','',PHEAD,[['001','Nome Apelido','Bóia','Clube exemplo','Associação exemplo','Sim','']])}
 function hdrHtml(){var lg=logoInfo();return '<div class="hd">'+(lg?'<img alt="" src="'+lg.url+'">':'')+'<div><b>'+esc(CLUBE)+'</b><span>'+esc(CLUBSEC)+'</span></div></div>'}
-function pcls(h){h=String(h==null?'':h);return /^(clube|associa)/i.test(h)?'c':/^(n(\.|º|°|$)|pos|pesq|sector|setor|pontos|peso|pr[eé]mio|grupo$|dia )/i.test(h)||/\(kg\)$/.test(h)?'n':''}
-function outPdf(title,sub,head,rows){
-  if(ONLINE)return pdfTable(title,sub,head,rows);
+function pcls(h){h=String(h==null?'':h);return /^(clube|associa)/i.test(h)?'c':/^(nome|participante)/i.test(h)?'nm':/^(n(\.|º|°|$)|pos|pesq|sector|setor|pontos|total|peso|pr[eé]mio|grupo$|dia )/i.test(h)||/\(kg\)$/.test(h)?'n':''}
+function theadG(g){
+  var out='',r,c;
+  for(r=0;r<g.h.length;r++){out+='<tr>';for(c=0;c<g.h[r].length;c++){var st=null,cov=false;g.mg.forEach(function(m){if(r>=m[0]&&r<=m[2]&&c>=m[1]&&c<=m[3]){if(r===m[0]&&c===m[1])st=m;else cov=true}});if(cov)continue;out+='<th'+(st?' rowspan="'+(st[2]-st[0]+1)+'" colspan="'+(st[3]-st[1]+1)+'"':'')+' class="'+pcls(g.leaf[c])+'">'+esc(g.h[r][c])+'</th>'}out+='</tr>'}
+  return out;
+}
+function outPdf(title,sub,head,rows,g){
+  if(ONLINE)return pdfTable(title,sub,head,rows,g);
+  var lab=g?g.leaf:head,bd=g?g.bold:[];
   var w=window.open('','_blank');
   if(!w||(window.claude&&window.claude.use)){if(w)w.close();toast('Para exportar PDF abre a versão em ficheiro no PC.');return}
-  w.document.write('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:15px Arial,sans-serif;color:#172033;margin:12mm}h1{font-size:23px;margin:0 0 4px}p{margin:2px 0 12px;color:#465266;font-size:15px}table{width:100%;border-collapse:collapse;font-size:15px}th,td{border:1px solid #777;padding:6px 8px;text-align:left;vertical-align:top}th{background:#e8edf3;font-size:14px}td.n{white-space:nowrap;text-align:center}th.n{text-align:center}td.c,th.c{min-width:200px;width:26%;font-size:15px}td{text-align:left}th{text-align:center}tr{page-break-inside:avoid}@page{size:A4 landscape;margin:9mm}.hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;border-bottom:2px solid #172033;padding-bottom:8px}.hd img{width:64px;height:64px}.hd b{font-size:19px;display:block}.hd span{font-size:15px}</style></head><body>'+hdrHtml()+'<h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p><table><thead><tr>'+head.map(function(c){return '<th class="'+pcls(c)+'">'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td class="'+pcls(head[i])+'">'+esc(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
+  w.document.write('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:15px Arial,sans-serif;color:#172033;margin:12mm}h1{font-size:23px;margin:0 0 4px}p{margin:2px 0 12px;color:#465266;font-size:15px}table{width:100%;border-collapse:collapse;font-size:15px}th,td{border:1px solid #777;padding:6px 8px;text-align:left;vertical-align:top}th{background:#e8edf3;font-size:14px}td.n{white-space:nowrap;text-align:center}td.b{font-weight:700}td.nm{white-space:nowrap}th.n{text-align:center}td.c,th.c{min-width:170px;font-size:15px}td{text-align:left}th{text-align:center;vertical-align:middle}tr{page-break-inside:avoid}@page{size:A4 landscape;margin:9mm}.hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;border-bottom:2px solid #172033;padding-bottom:8px}.hd img{width:64px;height:64px}.hd b{font-size:19px;display:block}.hd span{font-size:15px}</style></head><body>'+hdrHtml()+'<h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p><table><thead>'+(g?theadG(g):'<tr>'+head.map(function(c){return '<th class="'+pcls(c)+'">'+esc(c)+'</th>'}).join('')+'</tr>')+'</thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td class="'+pcls(lab[i])+(bd.indexOf(i)>=0?' b':'')+'">'+esc(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
   w.document.close();
 }
 function outFolheto(p,x,fmt,dia){
@@ -1256,10 +1276,11 @@ function outFolheto(p,x,fmt,dia){
   w.document.write('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>Folheto '+esc(x.nr)+' - '+esc(nm)+'</title><style>@page{size:'+G.pg+' portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{position:relative;width:'+G.W+'mm;height:'+G.H+'mm;overflow:hidden}.half{position:absolute;left:0;width:'+G.W+'mm;height:'+G.hh+'mm}.fl{box-sizing:content-box;position:absolute;left:'+G.l+'mm;top:'+G.t+'mm;width:'+G.w+'mm;height:'+G.h+'mm;--u:'+G.u+'mm;border:.35mm solid #000;background:#fff}.a{position:absolute;overflow:hidden}.tag{position:absolute;right:calc(var(--u)*70);top:calc(var(--u)*24);font-weight:700;font-size:calc(var(--u)*44);letter-spacing:.05em}.cut{position:absolute;left:0;right:0;top:'+G.cut+'mm;border-top:.3mm dashed #777}.cutl{position:absolute;left:3mm;top:'+G.cl+'mm;font-size:9pt;color:#777;background:#fff;padding:0 1mm}@media screen{body{background:#ddd}.pg{background:#fff;margin:0 auto}}</style></head><body><div class="pg">'+half('ORIGINAL',0)+half('DUPLICADO',G.hh)+'<div class="cut"></div><div class="cutl">✂</div></div><script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');
   w.document.close();
 }
-function outPng(name,title,head,rows){
-  var all=[head].concat(rows),cw=[],cv=document.createElement('canvas').getContext('2d');cv.font='16px Arial';
-  head.forEach(function(c,i){var m=0;all.forEach(function(r){m=Math.max(m,cv.measureText(String(r[i]==null?'':r[i])).width)});cw.push(Math.min(/^(clube|associa)/i.test(String(c))?360:260,Math.ceil(m)+22))});
-  var pad=24,rh=36,hh=84,W=Math.max(cw.reduce(function(a,b){return a+b},0),520)+pad*2,H=pad*2+hh+40+all.length*rh;
+function outPng(name,title,head,rows,g){
+  var lab=g?g.leaf:head,hr=g?g.h:[head],mgs=g?g.mg:[],bd=g?g.bold:[],nh=hr.length;
+  var cv=document.createElement('canvas').getContext('2d'),cw=[];
+  lab.forEach(function(c,i){var m=0;cv.font='16px Arial';rows.forEach(function(r){m=Math.max(m,cv.measureText(String(r[i]==null?'':r[i])).width)});cv.font='bold 16px Arial';m=Math.max(m,cv.measureText(String(c)).width);cw.push(Math.min(/^(clube|associa)/i.test(String(c))?360:260,Math.ceil(m)+22))});
+  var pad=24,rh=36,hh=84,W=Math.max(cw.reduce(function(a,b){return a+b},0),520)+pad*2,H=pad*2+hh+40+(nh+rows.length)*rh;
   var lg=logoInfo(),im=new Image();
   function draw(withLogo){
     var c=document.createElement('canvas');c.width=W*2;c.height=H*2;var x=c.getContext('2d');x.scale(2,2);x.fillStyle='#fff';x.fillRect(0,0,W,H);
@@ -1267,7 +1288,10 @@ function outPng(name,title,head,rows){
     x.fillStyle='#172033';x.font='bold 18px Arial';x.fillText(CLUBE,pad+(withLogo?76:0),pad+26);x.font='15px Arial';x.fillText(CLUBSEC,pad+(withLogo?76:0),pad+48);
     x.fillRect(pad,pad+hh-12,W-pad*2,2);
     x.font='bold 16px Arial';x.fillText(title,pad,pad+hh+14);
-    all.forEach(function(r,ri){var y=pad+hh+24+ri*rh,cx=pad;x.fillStyle=ri===0?'#e8edf3':(ri%2?'#fff':'#f6f8fb');x.fillRect(pad,y,W-pad*2,rh);r.forEach(function(v,ci){x.strokeStyle='#999';x.strokeRect(cx,y,cw[ci],rh);x.fillStyle='#172033';x.font=(ri===0?'bold ':'')+'16px Arial';var t=String(v==null?'':v);while(x.measureText(t).width>cw[ci]-12&&t.length>3)t=t.slice(0,-2)+'…';x.fillText(t,cx+6,y+23);cx+=cw[ci]})});
+    var y0=pad+hh+24,xs=[pad];cw.forEach(function(w,i){xs.push(xs[i]+w)});
+    var cell=function(x1,y1,w,h,t,fill,bold,al){x.fillStyle=fill;x.fillRect(x1,y1,w,h);x.strokeStyle='#999';x.strokeRect(x1,y1,w,h);x.fillStyle='#172033';x.font=(bold?'bold ':'')+'16px Arial';t=String(t==null?'':t);while(x.measureText(t).width>w-12&&t.length>3)t=t.slice(0,-2)+'…';var tw=x.measureText(t).width;x.fillText(t,al==='c'?x1+(w-tw)/2:x1+6,y1+h/2+6)};
+    hr.forEach(function(row,ri){row.forEach(function(v,ci){var st=null,cov=false;mgs.forEach(function(m){if(ri>=m[0]&&ri<=m[2]&&ci>=m[1]&&ci<=m[3]){if(ri===m[0]&&ci===m[1])st=m;else cov=true}});if(cov)return;var c2=st?st[3]:ci,r2=st?st[2]:ri;cell(xs[ci],y0+ri*rh,xs[c2+1]-xs[ci],(r2-ri+1)*rh,v,'#e8edf3',true,'c')})});
+    rows.forEach(function(r,ri){var y=y0+(nh+ri)*rh;r.forEach(function(v,ci){cell(xs[ci],y,cw[ci],rh,v,ri%2?'#f6f8fb':'#ffffff',bd.indexOf(ci)>=0,pcls(lab[ci])==='n'?'c':'l')})});
     c.toBlob(function(b){b.arrayBuffer().then(function(ab){saveFile(name+'.png',new Uint8Array(ab))})},'image/png');
   }
   if(lg){im.onload=function(){draw(true)};im.onerror=function(){draw(false)};im.src=lg.url}else draw(false);
@@ -1304,7 +1328,7 @@ function buildList(o){
 function buildList0(o){
   var p=cur();if(!p)return null;
   var mods=(o.mod&&o.mod!=='todas'&&p.cfg[o.mod]&&p.cfg[o.mod].ativa)?[o.mod]:activeMods(p),many=mods.length>1,tp=o.tipo||'todos',tag=slug(p.nome);
-  var mlab=many?'Todas as modalidades':MLAB[mods[0]],rows=[],head,title,sub,base,sheet,sheets=null,cnt=0;
+  var mlab=many?'Todas as modalidades':MLAB[mods[0]],rows=[],head,title,sub,base,sheet,sheets=null,cnt=0,gG=null;
   var pre=function(m){return many?[m]:[]};
   if(o.kind==='assoc'){
     var l=partsOf(p).filter(function(x){return x.fed==='Sim'&&mods.indexOf(x.mod)>=0});
@@ -1330,7 +1354,7 @@ function buildList0(o){
       });
     });
   }else if(fase==='geral'&&isMaster(p)){
-    var gp=pz(p).g,s1=['Setor','Pesqueiro','Peso (kg)','Pontos'];
+    var gp=pz(p).g,s1=['Setor','Pesqueiro','Peso (kg)','Pontos'];gG=mHead(gp>0,many?1:0);
     head=pre('Modalidade').concat(['Posição','Nome','Clube'],s1.map(function(t){return 'Dia 1 · '+t}),s1.map(function(t){return 'Dia 2 · '+t}),['Peso total (kg)','Total de pontos'],gp>0?['Prémio']:[]);
     mods.forEach(function(m){geralMaster(p,m).filter(function(g){return tipoOk(g.p,tp)}).forEach(function(g){rows.push(pre(m).concat([g.pos,nome(g.p),g.p.clube||'',g.m1?'':secNum(g.s1),g.m1?'':(g.q1>0?g.q1:''),g.m1?'':fmtKg(g.w1),fmtPts(g.p1),g.m2?'':secNum(g.s2),g.m2?'':(g.q2>0?g.q2:''),g.m2?'':fmtKg(g.w2),fmtPts(g.p2),fmtKg(g.w),fmtPts(g.pts)],gp>0?[g.pos<=gp?'Sim':'']:[]))})});
     if(o.fmt==='xlsx'||o.xl)xsh=mods.map(function(m){return geralSheetM(p,m,function(x){return tipoOk(x,tp)})});
@@ -1350,15 +1374,15 @@ function buildList0(o){
   title=listTitle(fase,p);
   sub=FASELAB[fase]+' · '+mlab+(tp!=='todos'?' · '+TIPLAB[tp]:'')+' · '+rows.length+' linha(s)'+(p.local?' · '+p.local:'');
   base=fase+'-'+tag+(isMaster(p)&&fase!=='geral'&&fase!=='insc'?'-dia'+(p.dia||1):'')+'-'+slug(mlab)+(tp!=='todos'?'-'+tp:'');
-  return {title:title,sub:sub,head:head,rows:rows,base:base,sheet:FASELAB[fase],sheets:xsh||undefined};
+  return {title:title,sub:sub,head:head,rows:rows,base:base,sheet:FASELAB[fase],sheets:xsh||undefined,g:gG};
 }
 function expGo(fmt,o){
   var d=buildList(o);if(!d)return;
   if(!d.rows.length){toast('Não há dados nesta lista.');return}
   if(fmt==='xlsx')return saveSheets(d.base,d.sheets||[[d.sheet,[d.head].concat(d.rows)]],d.title);
   if(fmt==='docx')return docxFile(d.base+'.docx',d.title,d.sub,d.head,d.rows,true);
-  if(fmt==='pdf')return outPdf(d.title,d.sub,d.head,d.rows);
-  return outPng(d.base,d.title,d.head,d.rows);
+  if(fmt==='pdf')return outPdf(d.title,d.sub,d.head,d.rows,d.g);
+  return outPng(d.base,d.title,d.head,d.rows,d.g);
 }
 function inscOpts(){var t=($('#expTipo')||{}).value||'geral';return t==='assoc'?{fase:'insc',mod:'todas',tipo:'todos',kind:'assoc'}:{fase:'insc',mod:'todas',tipo:t==='fed'?'fed':t==='nfed'?'nfed':'todos'}}
 function lisOpts(){var a=ui.lk==='assoc',p=cur();return {dia:(p&&isMaster(p))?(ui.ld||String(p.dia||1)):'',fase:a?'insc':ui.lf,mod:ui.lm,tipo:a?'todos':ui.lt,kind:a?'assoc':''}}
@@ -1487,6 +1511,9 @@ function nextSetor(c){var used={};c.setores.forEach(function(r){used[r.setor]=1}
 function act(a,el){
   var p=cur(),id=el.dataset.id,v=el.dataset.v;
   if(ONLINE&&CLOUD.role==='view'&&(!KEEPACT.test(a)||a==='newProva')&&!/^(logout|toTop)$/.test(a)){toast('Tens acesso só de consulta.');return}
+  if(a==='srvNow'){srvSync(true).then(function(){toast(SY.err||(SY.ask?'Escolhe o que fazer com os dados do servidor.':'Sincronizado.'))});return}
+  if(a==='srvUseServer'){srvChoose('server');return}
+  if(a==='srvUseLocal'){srvChoose('local');return}
   if(a==='theme'){themeSet(THEME==='auto'?'dark':THEME==='dark'?'light':'auto');return}
   if(actBlocked(a,el))return;
   if(a==='ask'){var k=el.dataset.key;if(ui.ask!==k){ui.ask=k;render();return}ui.ask='';
@@ -1539,7 +1566,7 @@ function act(a,el){
   if(a==='pesCancel'&&p){var sn=ui.pesSnap||{};partsMod(p,curMod(p)).forEach(function(x){if(x.id in sn)x.peso=sn[x.id]});ui.pesSnap=null;ui.editPes=false;save();render();toast('Alterações canceladas. Ficaram os pesos anteriores.');return}
   if(a==='bkChoose'){bkChoose();return}
   if(a==='bkAllow'){bkAllow();return}
-  if(a==='bkNow'){bkWrite().then(function(ok){toast(ok?'Cópia guardada na pasta («'+BK.lastName+'»).':'Não foi possível gravar na pasta.')});return}
+  if(a==='bkNow'){bkNow().then(function(ok){if(ok===null)return;toast(ok?'Cópia guardada na pasta («'+BK.lastName+'»).':'Não foi possível gravar na pasta.')});return}
   if(a==='updNow'){toast('A procurar atualização…');var go2=function(){setTimeout(function(){location.reload()},500)};if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(function(r){return r?r.update():0}).then(go2,go2)}else go2();return}
   if(a==='dia'){if(!p||!isMaster(p))return;ui.editPes=false;if(v==='geral')ui.geral=true;else{ui.geral=false;setDia(p,parseInt(v,10))}ui.ps='todos';ui.psAll=false;ui.editSort='';render();return}
   if(a==='relock'&&p&&isAdmin()){p.desbloq=false;save();render();toast('Bloqueio reposto.');return}
@@ -1569,7 +1596,7 @@ function act(a,el){
   if(a==='exp')return doExport(v);
   if(a==='folheto'){var xf=S.parts.find(function(q){return q.id===id});if(xf&&p)outFolheto(p,xf,(($('#folFmt')||{}).value)||'a4',parseInt((($('#folDia')||{}).value)||(p.dia||1),10));return}
   if(a==='pessTplW')return docxTemplate();
-  if(a==='fullBackup'){if(!isAdmin())return;saveFile('copia-completa-pesca-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({tipo:'backup-completo',versao:VERSION,dados:S,users:ONLINE?[]:loadUsers()}));return}
+  if(a==='fullBackup'){if(!isAdmin())return;saveFile('copia-completa-pesca-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({tipo:'backup-completo',versao:VERSION,dados:S,users:(ONLINE||SRV)?[]:loadUsers()}));return}
   if(LOCKACTS.test(a||'')&&a!=='pessTplW'&&lockedMsg())return;
   if(a==='editPart'){ui.editId=id;render();window.scrollTo(0,0);var fpn=$('#a_pn');if(fpn)fpn.focus();return}
   if(a==='clearAdd'){ui.editId='';render();var fp2=$('#a_pn');if(fp2)fp2.focus();return}
@@ -1672,7 +1699,7 @@ document.addEventListener('change',function(e){
   else if(t.id==='refFile'&&t.files[0]&&isAdmin()){importRefs(t.files[0]);t.value=''}
   else if(t.id==='calFile'&&t.files[0]){importCal(t.files[0]);t.value=''}
   else if(t.id==='impFullSetup'&&t.files[0]&&!me){t.files[0].text().then(function(tx){var o0=null;try{var o=JSON.parse(tx);o0=o;if(!o||o.tipo!=='backup-completo'||!o.dados||!Array.isArray(o.dados.provas)||!Array.isArray(o.dados.parts)||!Array.isArray(o.users)||!o.users.length)throw 0;var okU=o.users.every(function(u){return u&&typeof u.u==='string'&&u.u&&u.s&&u.h&&ROLES[u.role]});if(!okU||!nAdmins(o.users))throw 0;S=o.dados;migrate();save();saveUsers(o.users);authShow('login','Cópia importada. Entra com o utilizador e a palavra-passe que te foram atribuídos.')}catch(e){var er=$('#authErr');if(er)er.textContent=(o0&&Array.isArray(o0.users)&&!o0.users.length)?'Esta cópia não tem contas de utilizadores (vem da versão online). Cria primeiro a conta de Administrador e importa depois em Definições > Cópia de segurança.':'Ficheiro de cópia completa inválido.'}});t.value=''}
-  else if(t.id==='impFull'&&t.files[0]&&isAdmin()){t.files[0].text().then(function(tx){try{var o=JSON.parse(tx);if(!o||o.tipo!=='backup-completo'||!o.dados||!Array.isArray(o.dados.provas)||!Array.isArray(o.dados.parts))throw 0;var hasU=!ONLINE&&Array.isArray(o.users)&&o.users.length;if(hasU){var okU=o.users.every(function(u){return u&&typeof u.u==='string'&&u.u&&u.s&&u.h&&ROLES[u.role]});if(!okU||!nAdmins(o.users))throw 0}S=o.dados;if(!Array.isArray(S.cal))S.cal=[];migrate();save();if(hasU){saveUsers(o.users);var m=findUser(me.u);if(!m){toast('Cópia importada. A tua conta não existe na cópia: entra de novo.');logout();return}me=m}ui.page='inicio';render();toast('Cópia completa importada.')}catch(e){toast('Ficheiro de cópia completa inválido.')}});t.value=''}
+  else if(t.id==='impFull'&&t.files[0]&&isAdmin()){t.files[0].text().then(function(tx){try{var o=JSON.parse(tx);if(!o||o.tipo!=='backup-completo'||!o.dados||!Array.isArray(o.dados.provas)||!Array.isArray(o.dados.parts))throw 0;var hasU=!ONLINE&&!SRV&&Array.isArray(o.users)&&o.users.length;if(hasU){var okU=o.users.every(function(u){return u&&typeof u.u==='string'&&u.u&&u.s&&u.h&&ROLES[u.role]});if(!okU||!nAdmins(o.users))throw 0}S=o.dados;if(!Array.isArray(S.cal))S.cal=[];migrate();save();if(hasU){saveUsers(o.users);var m=findUser(me.u);if(!m){toast('Cópia importada. A tua conta não existe na cópia: entra de novo.');logout();return}me=m}ui.page='inicio';render();toast('Cópia completa importada.')}catch(e){toast('Ficheiro de cópia completa inválido.')}});t.value=''}
   else if(t.id==='impUsers'&&t.files[0]&&isAdmin()){t.files[0].text().then(function(tx){try{var o=JSON.parse(tx);if(!o||o.tipo!=='backup-contas'||!Array.isArray(o.users)||!o.users.length)throw 0;var ok=o.users.every(function(u){return u&&typeof u.u==='string'&&u.u&&u.s&&u.h&&ROLES[u.role]});if(!ok||!nAdmins(o.users))throw 0;saveUsers(o.users.map(function(u){var r={u:u.u,s:u.s,h:u.h,role:u.role};if(Array.isArray(u.perm))r.perm=u.perm;return r}));var m=findUser(me.u);if(!m){toast('Contas importadas. A tua conta não existe na cópia: entra de novo.');logout();return}me=m;refreshMe();render();toast('Contas importadas.')}catch(e){toast('Ficheiro de contas inválido.')}});t.value=''}
   else if(t.id==='impJson'&&t.files[0]&&isAdmin()){t.files[0].text().then(function(tx){try{var o=JSON.parse(tx);if(!o||!Array.isArray(o.provas)||!Array.isArray(o.parts))throw 0;S=o;migrate();save();ui.page='inicio';render();toast('Cópia importada.')}catch(x){toast('Ficheiro inválido.')}});t.value=''}
 });
@@ -1690,6 +1717,7 @@ document.addEventListener('input',function(e){
 document.addEventListener('submit',function(e){
   e.preventDefault();var p=cur();
   var fid=e.target.id;
+  if(fid==='srvLoginForm'){srvLogin();return}
   if(fid==='loginForm'){doLogin();return}
   if(fid==='setupForm'){doSetup();return}
   if(fid==='newUserForm'){doNewUser();return}
@@ -1747,7 +1775,7 @@ function sha256(str){
 }
 function pwHash(salt,pw){var x=salt+':'+pw;for(var i=0;i<2000;i++)x=sha256(x+salt);return x}
 function newSalt(){var a=new Uint8Array(16);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256)}return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-var VERSION='2026.11.28-3';
+var VERSION='2026.11.29-2';
 var KA='pesca-acesso-v1',KU='pesca-utilizadores-v2',SK='pesca-sessao-v2',auth={fails:0,lock:0,ask:false},me=null;
 var ROLES={admin:'Administrador',work:'Utilizador de trabalho'};
 if(ONLINE)ROLES.view='Consulta';
@@ -1772,6 +1800,7 @@ function authShow(mode,msg){
   var err='<p id="authErr" class="autherr" role="alert">'+esc(msg||'')+'</p>',body;
   if(mode==='setup')body='<h2>Primeiro acesso</h2><form id="setupForm" class="authform" autocomplete="on">'+fld('Utilizador','<input id="s_u" autocomplete="username" required>')+pwF('Palavra-passe (mínimo 4 caracteres)','s_p','new-password')+pwF('Repetir palavra-passe','s_p2','new-password')+SHOWPW+err+'<button class="btn authbtn" type="submit">Criar conta e entrar</button></form><p class="small muted" style="margin:14px 0 6px">Recebeste uma cópia completa com o teu utilizador e palavra-passe? Importa-a aqui em vez de criar conta.</p><label class="btn alt" style="cursor:pointer">Importar cópia completa<input type="file" id="impFullSetup" accept=".json,application/json" hidden></label>';
   else if(mode==='forgot')body='<h2>Esqueci-me da palavra-passe</h2><p style="margin:0">Não é possível recuperar a palavra-passe. Se existir outro Administrador, pede-lhe para a repor em Definições. Se não, é preciso apagar todos os dados guardados neste computador (provas, inscrições, pesagens, calendário e utilizadores) e criar de novo a conta de Administrador.</p><div class="row">'+(auth.ask?'<button class="btn danger" data-act="authWipe">Confirmar: apagar tudo</button><button class="btn alt" data-act="authBack">Cancelar</button>':'<button class="btn danger" data-act="authAskWipe">Apagar tudo e recomeçar</button><button class="btn alt" data-act="authBack">Voltar</button>')+'</div>';
+  else if(mode==='srvlogin')body='<h2>Entrar</h2><form id="srvLoginForm" class="authform" autocomplete="on">'+fld('Utilizador','<input id="v_u" autocomplete="username" required>')+pwF('Palavra-passe','v_p','current-password')+SHOWPW+err+'<button class="btn authbtn" type="submit">Entrar</button></form><p class="small muted" style="margin:12px 0 0">Entra com o utilizador e a palavra-passe que te deram. A primeira entrada precisa de internet; depois também podes trabalhar sem ligação.</p>';
   else body='<h2>Entrar</h2><form id="loginForm" class="authform" autocomplete="on">'+fld('Utilizador','<input id="l_u" autocomplete="username" required>')+pwF('Palavra-passe','l_p','current-password')+SHOWPW+err+'<button class="btn authbtn" type="submit">Entrar</button></form><button type="button" class="linkbtn" data-act="authForgot">Esqueci-me da palavra-passe</button>';
   el.innerHTML='<div class="authcard">'+brand+body+'</div>';
   el.hidden=false;$('#app').hidden=true;
@@ -1805,7 +1834,7 @@ function doSetup(){
   if(!saveUsers([user])){e.textContent='Não foi possível guardar a conta neste navegador. Verifica se o armazenamento do site está bloqueado.';return}
   enterApp(user);
 }
-function logout(){me=null;setSession(null);$('#who').textContent='';auth.ask=false;authShow('login')}
+function logout(){if(SRV){srvLogout();return}me=null;setSession(null);$('#who').textContent='';auth.ask=false;authShow('login')}
 function refreshMe(){if(!me)return;var c=findUser(me.u);if(c){me=c;$('#who').textContent=c.u+' · '+ROLES[c.role]}}
 function nAdmins(l){return l.filter(function(x){return x.role==='admin'}).length}
 function usersPanel(){
@@ -1963,6 +1992,164 @@ async function cloudBoot(){
   db.doc('meta/main').onSnapshot(function(s){CLOUD.raw.meta=(s.exists&&s.data().j)||null;CLOUD.got.meta=1;cloudReadyCheck()},bad);
 }
 
+
+/* ---------- modo servidor (Cloudflare): trabalha offline e sincroniza quando há internet ---------- */
+var SYK='pesca-sync-v1';
+function syLoad(){try{var r=JSON.parse(localStorage.getItem(SYK)||'null');if(r&&typeof r==='object'){SY.tok=r.tok||null;SY.last=r.last||{};SY.since=r.since||0;SY.first=!!r.first}}catch(e){}}
+function sySave(){try{localStorage.setItem(SYK,JSON.stringify({tok:SY.tok,last:SY.last,since:SY.since,first:SY.first}))}catch(e){}}
+function hs(j){j=String(j);var h=2166136261;for(var i=0;i<j.length;i++){h^=j.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return j.length+':'+h}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+async function srvApi(path,opt){
+  opt=opt||{};var h={'content-type':'application/json'};if(SY.tok&&SY.tok.t)h.authorization='Bearer '+SY.tok.t;
+  var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},opt.timeout||20000);
+  try{var r=await fetch(path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined,signal:ctl.signal,cache:'no-store'});var j={};try{j=await r.json()}catch(e){}return {ok:r.ok,status:r.status,j:j}}
+  catch(e){return {ok:false,status:0,j:{}}}finally{clearTimeout(to)}
+}
+function syDocs(){
+  var cur={};COLS.forEach(function(col){(S[col]||[]).forEach(function(x){if(x._o>SY.o)SY.o=x._o})});
+  COLS.forEach(function(col){(S[col]||[]).forEach(function(x){if(x._o==null){SY.o++;x._o=SY.o}cur[col+'/'+x.id]=JSON.stringify(x)})});
+  cur['meta/main']=JSON.stringify({exemplo:!!S.exemplo,calIgn:S.calIgn||[],refs:S.refs||null});
+  return cur;
+}
+function syPend(){var cur=syDocs(),n=0;Object.keys(cur).forEach(function(k){var l=SY.last[k];if(!l||l.h!==hs(cur[k]))n++});Object.keys(SY.last).forEach(function(k){if(cur[k]==null&&SY.last[k].h!=null)n++});return n}
+function syApply(k,j,del){
+  var p=k.split('/'),col=p[0],id=p.slice(1).join('/');
+  if(col==='meta'){if(!del&&j){try{var m=JSON.parse(j);S.exemplo=!!m.exemplo;S.calIgn=m.calIgn||[];if(m.refs!=null)S.refs=m.refs}catch(e){}}return}
+  var arr=S[col];if(!Array.isArray(arr))return;
+  var i=-1;for(var q=0;q<arr.length;q++)if(arr[q].id===id){i=q;break}
+  if(del){if(i>=0)arr.splice(i,1);return}
+  var x;try{x=JSON.parse(j)}catch(e){return}
+  if(i>=0)arr[i]=x;else arr.push(x);
+}
+function srvStatus(t){
+  var txt=t;
+  if(!txt){
+    if(SY.busy)txt='A sincronizar…';
+    else if(SY.expired)txt='Sessão expirada: entra de novo';
+    else if(!navigator.onLine||!SY.net){var n=syPend();txt='Sem internet · '+(n?n+' alteração(ões) por enviar':'tudo guardado neste computador')}
+    else if(SY.err)txt=SY.err;
+    else{var n2=syPend();txt=n2?n2+' alteração(ões) por enviar':'Sincronizado'+(SY.lastOk?' às '+SY.lastOk:'')}
+  }
+  cloudStatus(txt);
+}
+function srvSched(){
+  if(!SRV||!me)return;
+  srvStatus();
+  clearTimeout(SY.t);
+  if(!SY.tok||SY.expired||!navigator.onLine)return;
+  SY.t=setTimeout(function(){srvSync(false)},1500);
+}
+function srvChanged(){
+  var ae=document.activeElement;
+  if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.closest&&ae.closest('#main')){setTimeout(srvChanged,1500);return}
+  if(!S.provas.some(function(p){return p.id===S.cur}))S.cur=S.provas.length?S.provas[0].id:null;
+  migrate();render();
+}
+async function srvSync(manual){
+  if(!SRV||!me||!SY.tok)return;
+  if(SY.busy){SY.again=true;return}
+  if(SY.ask&&!manual)return;
+  if(!navigator.onLine){SY.net=false;srvStatus();return}
+  SY.busy=true;SY.again=false;srvStatus();
+  var changed=false,done=false;
+  try{
+    /* 1. buscar o que mudou no servidor */
+    var cursor=SY.since,rows=[],more=true,guard=0,top=0;
+    while(more&&guard++<30){
+      var r=await srvApi('/api/pull?since='+cursor);
+      if(r.status===401){SY.expired=true;SY.err='';throw 'exp'}
+      if(r.status===0){SY.net=false;throw 'net'}
+      if(!r.ok){SY.net=true;SY.err=(r.j&&r.j.erro)||'Erro do servidor.';throw 'srv'}
+      SY.net=true;var rr=r.j.rows||[];rows=rows.concat(rr);if(r.j.seq>top)top=r.j.seq;
+      more=!!r.j.more&&rr.length>0;if(rr.length)cursor=rr[rr.length-1].seq;
+    }
+    SY.expired=false;SY.err='';
+    var rm={};rows.forEach(function(x){rm[x.k]=x});
+    var cur=syDocs(),hasLocal=S.provas.length>0||S.parts.length>0||S.cal.length>0;
+    var liveRemote=rows.filter(function(x){return !x.del}).length;
+    if(!SY.first&&liveRemote>0&&hasLocal){
+      if(SY.choice==='server'){S.provas=[];S.parts=[];S.cal=[];SY.last={};SY.first=true;cur=syDocs()}
+      else if(SY.choice==='local'){
+        var ops0=[];Object.keys(cur).forEach(function(k){ops0.push({k:k,j:cur[k],base:rm[k]?rm[k].seq:0})});
+        Object.keys(rm).forEach(function(k){if(cur[k]==null&&!rm[k].del)ops0.push({k:k,j:null,base:rm[k].seq})});
+        SY.last={};SY.first=true;SY.forceOps=ops0;
+      }else{SY.ask=true;SY.busy=false;srvStatus('Falta escolher que dados usar');render();return}
+    }
+    SY.choice=null;
+    /* 2. aplicar o que veio do servidor */
+    if(!SY.forceOps){
+      rows.forEach(function(x){
+        var l=SY.last[x.k];if(l&&l.seq>=x.seq)return;
+        var lh=l?l.h:null,ch=cur[x.k]!=null?hs(cur[x.k]):null,rh=x.del?null:hs(x.j);
+        if(ch!==lh&&ch!==rh)SY.conf++;
+        if(ch!==rh){syApply(x.k,x.j,!!x.del);changed=true}
+        SY.last[x.k]={h:rh,seq:x.seq};
+      });
+    }
+    SY.since=Math.max(SY.since,cursor);
+    if(changed){COLS.forEach(function(c){S[c].sort(function(a,b){return (a._o==null?1e12:a._o)-(b._o==null?1e12:b._o)})});saveLocal()}
+    /* 3. enviar o que mudou aqui */
+    var ops=[];
+    if(SY.forceOps){ops=SY.forceOps;SY.forceOps=null}
+    else{
+      cur=syDocs();
+      Object.keys(cur).forEach(function(k){var l=SY.last[k];if(!l||l.h!==hs(cur[k]))ops.push({k:k,j:cur[k],base:l?l.seq:0})});
+      Object.keys(SY.last).forEach(function(k){var l=SY.last[k];if(cur[k]==null&&l.h!=null)ops.push({k:k,j:null,base:l.seq})});
+    }
+    for(var i=0;i<ops.length;i+=120){
+      var lot=ops.slice(i,i+120),pr=await srvApi('/api/push',{method:'POST',body:{ops:lot},timeout:40000});
+      if(pr.status===401){SY.expired=true;throw 'exp'}
+      if(pr.status===403){SY.err='Este utilizador não pode gravar.';throw 'perm'}
+      if(pr.status===0){SY.net=false;throw 'net'}
+      if(!pr.ok){SY.err=(pr.j&&pr.j.erro)||'Erro ao gravar no servidor.';throw 'srv'}
+      var byk={};lot.forEach(function(o){byk[o.k]=o});
+      (pr.j.aplicadas||[]).forEach(function(a){var o=byk[a.k];SY.last[a.k]={h:o.j==null?null:hs(o.j),seq:a.seq}});
+      (pr.j.conflitos||[]).forEach(function(c){SY.conf++;syApply(c.k,c.j,!!c.del);SY.last[c.k]={h:c.del?null:hs(c.j),seq:c.seq};changed=true});
+    }
+    if(changed){COLS.forEach(function(c){S[c].sort(function(a,b){return (a._o==null?1e12:a._o)-(b._o==null?1e12:b._o)})});saveLocal()}
+    SY.first=true;SY.lastOk=hhmm();done=true;sySave();
+  }catch(e){if(typeof e!=='string')SY.err='Erro de sincronização.';sySave()}
+  SY.busy=false;
+  if(SY.conf>0&&done){toast('Houve '+SY.conf+' registo(s) alterado(s) por outra pessoa ao mesmo tempo: ficou a versão do servidor.');SY.conf=0}
+  if(changed)srvChanged();
+  if(!!SY.expired!==!!SY.expPrev){SY.expPrev=SY.expired;render()}
+  srvStatus();
+  if(ui.page==='def'&&ui.defSec==='sync')render();
+  if(SY.again&&done)setTimeout(function(){srvSync(false)},300);
+}
+function srvChoose(what){SY.ask=false;SY.choice=what;srvSync(true).then(function(){toast(what==='server'?'Dados do servidor carregados.':'Os teus dados foram enviados para o servidor.');render()})}
+function srvBanner(){
+  if(!SRV||!me)return '';
+  if(SY.ask)return '<div class="banner"><span>O servidor já tem provas guardadas e este computador também. Qual queres usar?</span><button type="button" class="btn sm" data-act="srvUseServer">Usar os do servidor</button><button type="button" class="btn sm alt" data-act="srvUseLocal">Enviar os deste computador</button></div>';
+  if(SY.expired)return '<div class="banner"><span>A sessão expirou. Podes continuar a trabalhar; quando tiveres internet, em Definições > Sincronização carrega em «Mudar de utilizador» e entra de novo para sincronizar.</span></div>';
+  return '';
+}
+async function srvLogin(){
+  var u=$('#v_u').value.trim(),p=$('#v_p').value;
+  if(!navigator.onLine){authShow('srvlogin','Sem internet. A primeira entrada precisa de ligação.');return}
+  var r=await srvApi('/api/login',{method:'POST',body:{u:u,p:p}});
+  if(!r.ok){authShow('srvlogin',r.status===0?'Não foi possível ligar ao servidor. Verifica a internet.':(r.j.erro||'Não foi possível entrar.'));return}
+  SY.tok={t:r.j.t,exp:r.j.exp,u:r.j.u,r:r.j.r};SY.expired=false;sySave();
+  enterApp({u:r.j.u,role:r.j.r});srvStart();
+}
+async function srvLogout(){
+  if(!navigator.onLine){toast('Sem internet: para mudar de utilizador precisas de ligação.');return}
+  await srvSync(true);
+  SY.tok=null;SY.expired=false;sySave();me=null;setSession(null);$('#who').textContent='';cloudStatus('');authShow('srvlogin');
+}
+function srvStart(){
+  if(SY.started){srvSched();return}SY.started=true;
+  window.addEventListener('online',function(){SY.net=true;srvSync(false)});
+  window.addEventListener('offline',function(){SY.net=false;srvStatus()});
+  setInterval(function(){if(me&&SY.tok&&!SY.expired&&navigator.onLine&&!document.hidden)srvSync(false)},15000);
+  srvStatus();srvSync(false);
+}
+function syncPanel(){
+  var st=SY.busy?'A sincronizar…':SY.expired?'Sessão expirada: entra de novo quando tiveres internet.':(!navigator.onLine||!SY.net)?'Sem internet. O que fizeres fica guardado neste computador e segue para o servidor quando houver ligação.':SY.err?SY.err:'Tudo sincronizado'+(SY.lastOk?' (às '+SY.lastOk+')':'')+'.';
+  var n=syPend();
+  return panel('Sincronização','<p style="margin:0 0 8px">Utilizador: <b>'+esc(SY.tok?SY.tok.u:'')+'</b> · '+esc(ROLES[me.role]||'')+'</p><p style="margin:0 0 8px">'+esc(st)+(n?' <b>'+n+' alteração(ões) por enviar.</b>':'')+'</p><div class="row"><button class="btn" data-act="srvNow">Sincronizar agora</button><button class="btn alt" data-act="logout">Mudar de utilizador</button></div><p class="small muted" style="margin:12px 0 0">A aplicação funciona sem internet e guarda tudo neste computador. Quando há internet, envia as alterações para o servidor e recebe as dos outros utilizadores sozinha, de poucos em poucos segundos. Só uma pessoa deve trabalhar de cada vez no dia da prova.'+(isAdmin()?' Para criar ou retirar utilizadores, edita a variável ADMINS na Cloudflare (utilizador:palavra-passe, separados por vírgulas; para um utilizador de trabalho acrescenta :work).':'')+'</p>');
+}
+
 /* ---------- PDF online (pdf-lib) ---------- */
 var PDFL=null;
 function loadPdfLib(){
@@ -1973,29 +2160,32 @@ function loadPdfLib(){
 }
 function wa(t){return String(t==null?'':t).replace(/[^\x20-\x7E\xA0-\xFF–—‘’“”•€…]/g,'?')}
 function pdfName(t){return String(t||'lista').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,70)||'lista'}
-async function pdfTable(title,sub,head,rows){
+async function pdfTable(title,sub,head,rows,g){
+  if(g)head=g.leaf;
   var L;try{L=await loadPdfLib()}catch(e){toast('Não foi possível preparar o PDF (precisa de internet).');return}
   var doc=await L.PDFDocument.create(),F=await doc.embedFont(L.StandardFonts.Helvetica),B=await doc.embedFont(L.StandardFonts.HelveticaBold),rgb=L.rgb;
   var W=841.89,H=595.28,M=28,fs=12,lg=logoInfo(),img=null;
   if(lg){try{img=await doc.embedPng(lg.bytes)}catch(e){}}
   var cls=function(i){return pcls(head[i])};
-  var cw=head.map(function(h,i){var m=0;wa(h).split(' ').forEach(function(wd){var q=B.widthOfTextAtSize(wd,fs);if(q>m)m=q});rows.forEach(function(r){var w=F.widthOfTextAtSize(wa(r[i]),fs);if(w>m)m=w});return m+12});
-  var cap=function(i){return cls(i)==='c'?330:/^(nome|participante)/i.test(head[i])?230:300};
-  cw=cw.map(function(w,i){return Math.min(w,cap(i))});
-  var tot=cw.reduce(function(a,b){return a+b},0),av=W-2*M;
-  if(tot>av){var k=av/tot;cw=cw.map(function(w){return w*k});if(k<0.85)fs=Math.max(8,Math.round(fs*Math.max(k,0.7)*10)/10);rh=fs+10}
+  var cap=function(i){return cls(i)==='c'?330:/^(nome|participante)/i.test(head[i])?230:300},cw=[],tot=0,av=W-2*M,it=0;
+  var calcW=function(){cw=head.map(function(h,i){var m=0;(g?[wa(h)]:wa(h).split(' ')).forEach(function(wd){var q=B.widthOfTextAtSize(wd,fs);if(q>m)m=q});rows.forEach(function(r){var w=B.widthOfTextAtSize(wa(r[i]),fs);if(w>m)m=w});return Math.min(m+14,cap(i))});tot=cw.reduce(function(a,b){return a+b},0)};
+  calcW();
+  while(tot>av&&fs>7&&it++<8){fs=Math.max(7,Math.round(fs*(av/tot)*0.98*10)/10);calcW()}
+  if(tot>av){var k=av/tot;cw=cw.map(function(w){return w*k})}
   else if(tot<av){var k2=Math.min(av/tot,1.3);cw=cw.map(function(w){return w*k2})}
-  var rh=fs+10,page,y,hl=[],hrh=rh;
-  var wrapH=function(){hl=head.map(function(h,i){var ws=wa(h).split(' '),ln=[],cur='';ws.forEach(function(wd){var t=cur?cur+' '+wd:wd;if(cur&&B.widthOfTextAtSize(t,fs)>cw[i]-8){ln.push(cur);cur=wd}else cur=t});if(cur)ln.push(cur);return ln});hrh=Math.max(rh,Math.max.apply(null,hl.map(function(a){return a.length}))*(fs+2)+8)};wrapH();
+  var rh=fs+10,page,y,hl=[],hrh=rh,bdc=g?g.bold:[];
+  var wrapH=function(){if(g){hrh=rh*2;return}hl=head.map(function(h,i){var ws=wa(h).split(' '),ln=[],cur='';ws.forEach(function(wd){var t=cur?cur+' '+wd:wd;if(cur&&B.widthOfTextAtSize(t,fs)>cw[i]-8){ln.push(cur);cur=wd}else cur=t});if(cur)ln.push(cur);return ln});hrh=Math.max(rh,Math.max.apply(null,hl.map(function(a){return a.length}))*(fs+2)+8)};wrapH();
   var clip=function(t,w,f){t=wa(t);if(f.widthOfTextAtSize(t,fs)<=w-8)return t;while(t.length>1&&f.widthOfTextAtSize(t+'…',fs)>w-8)t=t.slice(0,-1);return t+'…'};
   var drawRow=function(r,hd,alt){
     var x=M,hh=hd?hrh:rh;
     if(hd||alt)page.drawRectangle({x:M,y:y-hh,width:cw.reduce(function(a,b){return a+b},0),height:hh,color:hd?rgb(.91,.93,.95):rgb(.965,.972,.98)});
-    r.forEach(function(c,i){
+    if(hd&&g){var xs=[M];cw.forEach(function(w,i){xs.push(xs[i]+w)});g.h.forEach(function(row,ri){row.forEach(function(v,ci){var st=null,cov=false;g.mg.forEach(function(m){if(ri>=m[0]&&ri<=m[2]&&ci>=m[1]&&ci<=m[3]){if(ri===m[0]&&ci===m[1])st=m;else cov=true}});if(cov)return;var c2=st?st[3]:ci,r2=st?st[2]:ri,bx=xs[ci],bw=xs[c2+1]-xs[ci],by=y-ri*rh-(r2-ri+1)*rh,bh=(r2-ri+1)*rh,t=clip(v,bw,B),tw=B.widthOfTextAtSize(t,fs);page.drawRectangle({x:bx,y:by,width:bw,height:bh,color:rgb(.91,.93,.95),borderColor:rgb(.55,.55,.55),borderWidth:.5});page.drawText(t,{x:bx+(bw-tw)/2,y:by+(bh-fs)/2+fs*.2,size:fs,font:B,color:rgb(.09,.13,.2)})})})}
+    else r.forEach(function(c,i){
       var f=hd?B:F;
       page.drawRectangle({x:x,y:y-hh,width:cw[i],height:hh,borderColor:rgb(.55,.55,.55),borderWidth:.5});
-      if(hd){var ln=hl[i],top=y-(hh-ln.length*(fs+2))/2-fs;ln.forEach(function(q,k){var tw=B.widthOfTextAtSize(q,fs);page.drawText(q,{x:x+(cw[i]-tw)/2,y:top-k*(fs+2)+1,size:fs,font:B,color:rgb(.09,.13,.2)})})}
-      else{var t=clip(c,cw[i],f),tw=f.widthOfTextAtSize(t,fs),tx=cls(i)==='n'?x+(cw[i]-tw)/2:x+5;page.drawText(t,{x:tx,y:y-rh+(rh-fs)/2+fs*.2,size:fs,font:f,color:rgb(.09,.13,.2)})}
+      if(hd&&g){}
+      else if(hd){var ln=hl[i],top=y-(hh-ln.length*(fs+2))/2-fs;ln.forEach(function(q,k){var tw=B.widthOfTextAtSize(q,fs);page.drawText(q,{x:x+(cw[i]-tw)/2,y:top-k*(fs+2)+1,size:fs,font:B,color:rgb(.09,.13,.2)})})}
+      else{f=bdc.indexOf(i)>=0?B:F;var t=clip(c,cw[i],f),tw=f.widthOfTextAtSize(t,fs),tx=cls(i)==='n'?x+(cw[i]-tw)/2:x+5;page.drawText(t,{x:tx,y:y-rh+(rh-fs)/2+fs*.2,size:fs,font:f,color:rgb(.09,.13,.2)})}
       x+=cw[i];
     });
     y-=hh;
@@ -2062,6 +2252,7 @@ render();themeApply();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&document.querySelector('link[rel="manifest"]')){navigator.serviceWorker.register('sw.js').catch(function(){})}
 bkInit();
 (function(){
+  if(SRV){syLoad();if(SY.tok&&SY.tok.u){enterApp({u:SY.tok.u,role:SY.tok.r});srvStart()}else authShow('srvlogin');return}
   if(ONLINE){var el=$('#auth');el.innerHTML='<div class="authcard"><h2>A ligar…</h2><p style="margin:0">A carregar os dados online.</p></div>';el.hidden=false;$('#app').hidden=true;cloudBoot();return}
   var l=loadUsers();if(!l.length){authShow('setup');return}var su=sessionUser(),u=su&&findUser(su);if(u)enterApp(u);else authShow('login')})();
 })();
