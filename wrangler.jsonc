@@ -1,0 +1,17 @@
+{
+  "name": "provas-pesca",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "calma-sirgado",
+      "database_id": "56e9fb54-f8f1-4834-ba70-fbc0593ddba7"
+    }
+  ]
+}
