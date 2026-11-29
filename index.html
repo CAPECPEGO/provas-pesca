@@ -870,7 +870,7 @@ function bkAuto(){
   else x='<p style="margin:0 0 12px">Ainda não escolheste a pasta das cópias.</p><div class="row"><button class="btn" data-act="bkChoose">Escolher pasta de cópias</button></div>';
   return x+'<p class="small muted" style="margin:10px 0 0">A cópia é sempre manual: só é feita quando carregas em «Fazer cópia agora». Cada cópia fica num ficheiro novo, com a data e a hora no nome, e nenhum é apagado. Sugestão: faz uma cópia depois do sorteio, no fim de cada dia de pesagens e ao encerrar a prova, e no fim copia a pasta para uma pen. Para recuperar, usa «Importar cópia completa» em Versão e atualização.</p>';
 }
-function bkBanner(){if(ONLINE)return '';
+function bkBanner(){if(ONLINE||SRV)return '';
   if(false)return '';
   if(!me||!bkOk)return '';
   if(BK.st==='none'&&isAdmin()&&ui.page==='inicio'&&!S.exemplo)return '<div class="banner"><span>Ainda não escolheste a pasta das cópias de segurança.</span><button type="button" class="btn sm" data-act="bkChoose">Escolher pasta</button></div>';
@@ -1843,7 +1843,7 @@ function sha256(str){
 }
 function pwHash(salt,pw){var x=salt+':'+pw;for(var i=0;i<2000;i++)x=sha256(x+salt);return x}
 function newSalt(){var a=new Uint8Array(16);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256)}return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-var VERSION='2026.11.29-3';
+var VERSION='2026.11.29-4';
 var KA='pesca-acesso-v1',KU='pesca-utilizadores-v2',SK='pesca-sessao-v2',auth={fails:0,lock:0,ask:false},me=null;
 var ROLES={admin:'Administrador',work:'Utilizador de trabalho'};
 if(ONLINE)ROLES.view='Consulta';
