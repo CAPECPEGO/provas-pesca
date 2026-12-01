@@ -332,7 +332,7 @@ var fresh0=!S||!Array.isArray(S.provas)||!Array.isArray(S.parts);
 if(fresh0)S=seed();
 if(ONLINE||(SRV&&fresh0)){var cur0='';try{cur0=ONLINE?(sessionStorage.getItem('pesca-cur')||''):''}catch(e){}S.exemplo=false;S.cur=cur0||null;S.provas=[];S.parts=[];S.cal=[];S.calIgn=[]}
 migrate();
-var ui={page:'inicio',pf:'todos',cf:'todos',q:'',im:'todas',cm:'Bóia',mod:'Bóia',ps:'todos',ask:'',pwFor:'',editSort:'',sortDraft:{},editId:'',editProva:'',editPes:false,lf:'insc',ld:'',lm:'todas',lt:'todos',lk:'lista',geral:false,warnMiss:false,defSec:'',pq:'',wq:'',rq:''};
+var ui={page:'inicio',pf:'todos',cf:'todos',q:'',im:'todas',cm:'Bóia',mod:'Bóia',ps:'todos',ask:'',pwFor:'',editSort:'',sortDraft:{},manSort:'',manDraft:{},editId:'',editProva:'',editPes:false,lf:'insc',ld:'',lm:'todas',lt:'todos',lk:'lista',geral:false,warnMiss:false,defSec:'',pq:'',wq:'',rq:''};
 
 /* ---------- dados derivados ---------- */
 var CLUBE='Clube de Amadores de Caça e Pesca do Pego';
@@ -728,6 +728,31 @@ function pgPag(){
   return '<div id="sum">'+sumHtml()+'</div>'+panel('Estado de pagamento',bar+'<div style="height:12px"></div>'+t,'<button class="btn alt sm" data-act="exp" data-v="pag">Exportar Excel</button>');
 }
 
+function manTable(p,m,c,ps,sl,sm){
+  var secs=[],rg={},ord=[];
+  sl.forEach(function(q){var k=String(q.setor);if(!rg[k]){rg[k]=[q.pq,q.pq];ord.push(k)}else{if(q.pq<rg[k][0])rg[k][0]=q.pq;if(q.pq>rg[k][1])rg[k][1]=q.pq}if(secs.indexOf(k)<0)secs.push(k)});
+  var hint=(sm==='full'?ord.map(function(k){return 'Sector '+esc(k)+': pesqueiros '+rg[k][0]+' a '+rg[k][1]}).join(' · '):'Pesqueiros 1 a '+sl.length);
+  var dr=ui.manDraft||{},sorted=ps.slice().sort(function(a,b){return String(a.nr).localeCompare(String(b.nr),undefined,{numeric:true})});
+  return '<div class="banner"><span><b>Sorteio manual.</b> Escreve o pesqueiro de cada participante (o sector preenche-se sozinho) ou escolhe o sector e o pesqueiro. '+hint+'. Quem ficar sem pesqueiro fica por sortear.</span></div><div class="scroll"><table class="tbl dense"><thead><tr><th class="ctr">Nº</th><th>Participante</th><th>Clube</th>'+(sm==='full'?'<th class="ctr">Sector</th>':'')+'<th class="ctr">Pesqueiro</th></tr></thead><tbody>'+
+    sorted.map(function(x){var d=dr[x.id]||{};return '<tr><td class="ctr">'+esc(x.nr)+'</td><td>'+esc(nome(x))+'</td><td>'+esc(x.clube||'—')+'</td>'+(sm==='full'?'<td class="ctr"><select class="mans" data-mand="s" data-id="'+x.id+'" aria-label="Sector de '+esc(nome(x))+'"><option value="">—</option>'+secs.map(function(k){return '<option value="'+esc(k)+'"'+(String(d.s||'')===k?' selected':'')+'>'+esc(k)+'</option>'}).join('')+'</select></td>':'')+'<td class="ctr"><input type="number" class="w-nr manq" min="1" max="'+sl.length+'" step="1" data-mand="q" data-id="'+x.id+'" value="'+esc(d.q==null?'':d.q)+'" aria-label="Pesqueiro de '+esc(nome(x))+'"></td></tr>'}).join('')+'</tbody></table></div>';
+}
+function manSave(p,m){
+  var sl=slotsOf(p,m),N=sl.length,ind=indispSet(p.cfg[m]),pm=partsMod(p,m),dr=ui.manDraft||{},seen={},bad=null,asg=[];
+  pm.forEach(function(q){if(bad)return;var d=dr[q.id]||{},raw=String(d.q==null?'':d.q).trim(),sct=String(d.s||'');
+    if(!raw){if(sct)bad=nome(q)+': indica também o pesqueiro.';return}
+    var n=Number(raw);
+    if(!/^\d+$/.test(raw)||n<1||n>N){bad=nome(q)+': escreve um pesqueiro entre 1 e '+N+'.';return}
+    if(ind[n]){bad='O pesqueiro '+n+' está indisponível.';return}
+    if(seen[n]){bad='O pesqueiro '+n+' foi atribuído a '+nome(seen[n])+' e a '+nome(q)+'.';return}
+    var sl1=sl[n-1];
+    if(sct&&sl1&&String(sl1.setor)!==sct){bad=nome(q)+': o pesqueiro '+n+' pertence ao sector '+sl1.setor+', não ao '+sct+'.';return}
+    seen[n]=q;asg.push([q,n])});
+  if(bad){toast(bad);return}
+  if(!asg.length){toast('Indica o pesqueiro de pelo menos um participante.');return}
+  pm.forEach(function(q){q.pq=0});asg.forEach(function(r){r[0].pq=r[1]});
+  ui.manSort='';ui.manDraft={};bkSoon();save();render();
+  toast('Sorteio manual de '+MLAB[m]+' guardado'+(asg.length<pm.length?' ('+(pm.length-asg.length)+' sem pesqueiro)':'')+'.');
+}
 function pgSort(){
   var p=cur();if(!p)return empty();
   var act=activeMods(p);if(!act.length)return noMod();
@@ -735,13 +760,15 @@ function pgSort(){
   return (gate?'<div class="banner"><span>'+esc(gate)+'</span></div>':'')+diaPanel(p,false)+act.map(function(m){
     var c=p.cfg[m],ps=partsMod(p,m),sl=slotsOf(p,m),drawn=isDrawn(p,m);
     var by={};ps.forEach(function(x){if(x.pq>0)by[x.pq]=x});
+    var man=ui.manSort===m&&!drawn;
     var sem=ps.filter(function(x){return !(x.pq>0&&x.pq<=sl.length)});
     var lvl=(c.sorteio==='subsetor'&&c.subs)?'por sector e subsector':'por sector';
     var ctrl='<div class="row" style="justify-content:space-between"><div>Inscritos: <b>'+ps.length+'</b> · Pesqueiros: <b>'+sl.length+'</b> · Sorteio '+lvl+(ps.length>sl.length?' · <span style="color:var(--bad)">há mais inscritos do que pesqueiros</span>':'')+'</div><div class="row">'+
-      (drawn?askBtn('draw:'+m,'Repetir sorteio','',gate?'disabled':''):'<button class="btn" data-act="drawGo" data-v="'+m+'"'+(gate?' disabled':'')+'>Realizar sorteio</button>')+(gate&&isAdmin()?askBtn('drawForce:'+m,'Sortear fora da data (Administrador)','alt'):'')+(drawn?askBtn('undraw:'+m,'Limpar sorteio','alt'):'')+(drawn?(ui.editSort===m?'<button class="btn" data-act="sortSave" data-v="'+m+'">Guardar alterações</button><button class="btn alt" data-act="editSort" data-v="'+m+'">Cancelar</button>':'<button class="btn alt" data-act="editSort" data-v="'+m+'">Editar sorteio</button>'):'')+'</div></div>';
+      (man?'<button class="btn" data-act="manSave" data-v="'+m+'">Guardar sorteio manual</button><button class="btn alt" data-act="manSort" data-v="'+m+'">Cancelar</button>':(drawn?askBtn('draw:'+m,'Repetir sorteio','',gate?'disabled':''):'<button class="btn" data-act="drawGo" data-v="'+m+'"'+(gate?' disabled':'')+'>Realizar sorteio</button><button class="btn alt" data-act="manSort" data-v="'+m+'"'+(gate?' disabled':'')+'>Sorteio manual</button>'))+(gate&&isAdmin()?askBtn('drawForce:'+m,'Sortear fora da data (Administrador)','alt'):'')+(drawn?askBtn('undraw:'+m,'Limpar sorteio','alt'):'')+(drawn?(ui.editSort===m?'<button class="btn" data-act="sortSave" data-v="'+m+'">Guardar alterações</button><button class="btn alt" data-act="editSort" data-v="'+m+'">Cancelar</button>':'<button class="btn alt" data-act="editSort" data-v="'+m+'">Editar sorteio</button>'):'')+'</div></div>';
     var sm=secMode(c),ed=ui.editSort===m,occ=sl.filter(function(s){return by[s.pq]});
     var tb='<div class="scroll"><table class="tbl dense"><thead><tr><th class="ctr">Pesqueiro</th>'+(sm==='full'?'<th class="ctr">Sector</th>':'')+(isMaster(p)?'<th class="ctr">Lado</th>':'')+(c.subs?'<th class="ctr">Subsector</th>':'')+'<th>Participante</th><th>Clube</th></tr></thead><tbody>'+
      (occ.length?occ.map(function(s){var x=by[s.pq];return '<tr><td class="ctr">'+(ed?'<input type="number" class="w-nr sortpq" min="1" max="'+sl.length+'" step="1" data-orig="'+s.pq+'" data-sortpq="1" data-id="'+x.id+'" value="'+((ui.sortDraft&&ui.sortDraft[x.id]!=null)?esc(ui.sortDraft[x.id]):s.pq)+'" aria-label="Pesqueiro de '+esc(nome(x))+'">':'<b>'+s.pq+'</b>')+'</td>'+(sm==='full'?'<td class="ctr">'+esc(s.setor)+'</td>':'')+(isMaster(p)?'<td class="ctr">'+esc(ladoNome(p,s.lado))+'</td>':'')+(c.subs?'<td class="ctr">'+esc(s.sub||'—')+'</td>':'')+'<td>'+esc(x.nr+' · '+nome(x))+'</td><td>'+esc(x.clube||'—')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="muted">Define os sectores desta modalidade em Provas.</td></tr>')+'</tbody></table></div>';
+    if(man){tb=manTable(p,m,c,ps,sl,sm)}
     var warn=(drawn&&sem.length)?'<p style="color:var(--bad);margin:12px 0 0">Sem pesqueiro: '+sem.map(function(x){return esc(nome(x))}).join(', ')+'.</p>':'';
     return panel('Sorteio · '+MLAB[m],ctrl+'<div style="height:12px"></div>'+tb+warn,drawn?'<span class="row" style="gap:6px"><select class="sortmode" data-m="'+m+'" aria-label="Exportação do sorteio"><option value="page"'+(((ui.sm||{})[m])!=='all'?' selected':'')+'>Por setor (uma página por setor)</option><option value="all"'+(((ui.sm||{})[m])==='all'?' selected':'')+'>Tudo numa só listagem</option></select><button class="btn alt sm" data-act="sortExp" data-v="xlsx" data-m="'+m+'">Excel</button><button class="btn alt sm" data-act="sortExp" data-v="docx" data-m="'+m+'">Word</button><button class="btn alt sm" data-act="sortExp" data-v="pdf" data-m="'+m+'">PDF</button><button class="btn alt sm" data-act="sortExp" data-v="png" data-m="'+m+'">Imagem</button></span>':'');
   }).join('');
@@ -941,14 +968,14 @@ function actBlocked(a,el){
   if(/^(modToggle|rowAdd|rowDel|subs|posterDel)$/.test(a))return provaLocked();
   if(a==='editPart'||/^delPart:/.test(key)){pg='inscr';var pid=a==='editPart'?el.dataset.id:key.slice(8),px=S.parts.find(function(q){return q.id===pid});if(px&&px.pago&&!isAdmin()&&!S.exemplo&&!p.encerrada){toast('Este inscrito já tem pagamento registado: só o Administrador pode alterá-lo ou removê-lo.');return true}}
   else if(a==='pay')pg='pag';
-  else if(/^(drawGo|editSort|sortSave)$/.test(a)||/^(draw|undraw|drawForce):/.test(key))pg='sort';
+  else if(/^(drawGo|editSort|sortSave|manSort|manSave)$/.test(a)||/^(draw|undraw|drawForce):/.test(key))pg='sort';
   else if(a==='editPes'||a==='pesCancel'||/^delPes:/.test(key))pg='pes';
   else if(a==='editProva'){var m0=lockMsg('provas',p);if(m0){toast(m0);return true}return false}
   else if(/^(prize|prizeReset)$/.test(a)&&p.encerrada){lockedMsg();return true}
   if(pg){var m=lockMsg(pg,p);if(m){toast(m);return true}}
   return false;
 }
-var LOCKACTS=/^(drawGo|pay|prize|prizeReset|sortSave|editSort|rowDel|rowAdd|modToggle|editPart|clearAdd|pessTplW|impJson)$/;
+var LOCKACTS=/^(drawGo|manSort|manSave|pay|prize|prizeReset|sortSave|editSort|rowDel|rowAdd|modToggle|editPart|clearAdd|pessTplW|impJson)$/;
 function lockedMsg(){var p=cur();if(p&&p.encerrada){toast('A prova está encerrada. Reabre-a em Classificações.');return true}return false}
 function render(){fixCur();renderTop();renderNav();$('#main').innerHTML=banner()+lockBanner(ui.page)+PAGES[ui.page]();applyLocks()}
 function go(pg){if(!can(pg)){toast('Não tens autorização para aceder a esta área.');return}ui.page=pg;ui.ask='';ui.editPes=false;ui.warnMiss=false;render();window.scrollTo(0,0)}
@@ -1678,6 +1705,8 @@ function act(a,el){
   if(LOCKACTS.test(a||'')&&a!=='pessTplW'&&lockedMsg())return;
   if(a==='editPart'){ui.editId=id;render();window.scrollTo(0,0);var fpn=$('#a_pn');if(fpn)fpn.focus();return}
   if(a==='clearAdd'){ui.editId='';render();var fp2=$('#a_pn');if(fp2)fp2.focus();return}
+  if(a==='manSort'){var gm0=drawGate(p);if(gm0&&ui.manSort!==v){toast(gm0);return}ui.manSort=ui.manSort===v?'':v;ui.manDraft={};render();return}
+  if(a==='manSave'){if(p)manSave(p,v);return}
   if(a==='editSort'){ui.editSort=ui.editSort===v?'':v;ui.sortDraft={};render();return}
   if(a==='sortSave'){
     var sl0=slotsOf(p,v),NN=sl0.length,pm=partsMod(p,v).filter(function(q){return q.pq>0}),bad=null,dr=ui.sortDraft||{},chg=[];
@@ -1762,7 +1791,7 @@ document.addEventListener('keydown',function(e){
   }
   warnMissing(pp,mm)
 });
-document.addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.sortpq){ui.sortDraft=ui.sortDraft||{};ui.sortDraft[t.dataset.id]=t.value;markSortDup();return}onField(e)});
+document.addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.mand==='q'){ui.manDraft=ui.manDraft||{};var dd=ui.manDraft[t.dataset.id]=ui.manDraft[t.dataset.id]||{};dd.q=t.value;var sl=slotsOf(cur(),ui.manSort),sq=sl[parseInt(t.value,10)-1],se=document.querySelector('select[data-mand="s"][data-id="'+t.dataset.id+'"]');if(sq&&se){se.value=String(sq.setor);dd.s=se.value}return}if(t.dataset&&t.dataset.sortpq){ui.sortDraft=ui.sortDraft||{};ui.sortDraft[t.dataset.id]=t.value;markSortDup();return}onField(e)});
 document.addEventListener('change',function(e){
   var t=e.target;
   if(t.hasAttribute&&t.hasAttribute('data-showpw')){var fm=t.closest('form');if(fm)[].slice.call(fm.querySelectorAll('input[data-pw]')).forEach(function(i){i.type=t.checked?'text':'password'});return}
@@ -1770,6 +1799,7 @@ document.addEventListener('change',function(e){
   if(t.dataset&&t.dataset.userperm&&isAdmin()){var ul=loadUsers(),ux=ul.find(function(q){return q.u===t.dataset.user});if(ux){var ps=userPerms(ux).slice(),ix=ps.indexOf(t.dataset.p);if(t.checked&&ix<0)ps.push(t.dataset.p);if(!t.checked&&ix>=0)ps.splice(ix,1);ux.perm=ps;saveUsers(ul);refreshMe();toast('Acessos de '+ux.u+' atualizados.')}return}
   if(t.dataset&&t.dataset.k)onField(e);
   if(t.id==='modSel'){ui.editPes=false;ui.mod=t.value;ui.ps='todos';ui.psAll=false;render();return}
+  if(t.dataset&&t.dataset.mand==='s'){ui.manDraft=ui.manDraft||{};(ui.manDraft[t.dataset.id]=ui.manDraft[t.dataset.id]||{}).s=t.value;return}
   if(t.classList&&t.classList.contains('sortmode')){ui.sm=ui.sm||{};ui.sm[t.dataset.m]=t.value;return}
   if(t.id==='lf'||t.id==='lm'||t.id==='lt'||t.id==='lk'||t.id==='ld'||t.id==='lsm'){ui[t.id]=t.value;render();return}
   if(t.id==='curProva'){S.cur=t.value;save();ui.ask='';render()}
@@ -1855,7 +1885,7 @@ function sha256(str){
 }
 function pwHash(salt,pw){var x=salt+':'+pw;for(var i=0;i<2000;i++)x=sha256(x+salt);return x}
 function newSalt(){var a=new Uint8Array(16);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256)}return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-var VERSION='2026.11.29-6';
+var VERSION='2026.11.30-1';
 var KA='pesca-acesso-v1',KU='pesca-utilizadores-v2',SK='pesca-sessao-v2',auth={fails:0,lock:0,ask:false},me=null;
 var ROLES={admin:'Administrador',work:'Utilizador de trabalho'};
 if(ONLINE)ROLES.view='Consulta';
