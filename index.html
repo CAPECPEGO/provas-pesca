@@ -1768,6 +1768,7 @@ function onField(e){
   if(k==='part'&&f==='pn'&&e.type==='change'){v=fixName(v);t.value=v}
   if(k==='part'&&f==='mod'&&v!==o.mod&&p&&partsMod(p,v).length>=slotsOf(p,v).length){t.value=o.mod;toast(fullMsg(p,v));return}
   o[f]=v;
+  if(k==='prova'&&f==='valor'&&p){var np0=0;S.parts.forEach(function(x){if(x.prova===p.id&&!x.pago&&(+x.valor||0)!==v){x.valor=v;np0++}});if(np0&&e.type==='change')toast('Valor atualizado em '+np0+' inscrição(ões) ainda por pagar. Quem já pagou mantém o valor pago.')}
   if(k==='prova'&&f==='tipo'&&v!=='master'&&p&&p.dia===2){setDia(p,1)}
   if(k==='part'&&f==='mod'){o.pq=0}
   if(k==='part'&&f==='clube'&&e.type==='change'){o.assoc=autoAssoc(o.clube,o.assoc)}
@@ -1885,7 +1886,7 @@ function sha256(str){
 }
 function pwHash(salt,pw){var x=salt+':'+pw;for(var i=0;i<2000;i++)x=sha256(x+salt);return x}
 function newSalt(){var a=new Uint8Array(16);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256)}return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-var VERSION='2026.11.30-1';
+var VERSION='2026.12.03-1';
 var KA='pesca-acesso-v1',KU='pesca-utilizadores-v2',SK='pesca-sessao-v2',auth={fails:0,lock:0,ask:false},me=null;
 var ROLES={admin:'Administrador',work:'Utilizador de trabalho'};
 if(ONLINE)ROLES.view='Consulta';
@@ -2257,7 +2258,7 @@ function srvStart(){
 function syncPanel(){
   var st=SY.busy?'A sincronizar…':SY.expired?'Sessão expirada: entra de novo quando tiveres internet.':(!navigator.onLine||!SY.net)?'Sem internet. O que fizeres fica guardado neste computador e segue para o servidor quando houver ligação.':SY.err?SY.err:'Tudo sincronizado'+(SY.lastOk?' (às '+SY.lastOk+')':'')+'.';
   var n=syPend();
-  return panel('Sincronização','<p style="margin:0 0 8px">Utilizador: <b>'+esc(SY.tok?SY.tok.u:'')+'</b> · '+esc(ROLES[me.role]||'')+'</p><p style="margin:0 0 8px">'+esc(st)+(n?' <b>'+n+' alteração(ões) por enviar.</b>':'')+'</p><div class="row"><button class="btn" data-act="srvNow">Sincronizar agora</button><button class="btn alt" data-act="logout">Mudar de utilizador</button></div><p class="small muted" style="margin:12px 0 0">A aplicação funciona sem internet e guarda tudo neste computador. Quando há internet, envia as alterações para o servidor e recebe as dos outros utilizadores sozinha, de poucos em poucos segundos. Só uma pessoa deve trabalhar de cada vez no dia da prova.'+(isAdmin()?' Para criar ou retirar utilizadores, edita a variável ADMINS na Cloudflare (utilizador:palavra-passe, separados por vírgulas; para um utilizador de trabalho acrescenta :work).':'')+'</p>');
+  return panel('Sincronização','<p style="margin:0 0 8px">Utilizador: <b>'+esc(SY.tok?SY.tok.u:'')+'</b> · '+esc(ROLES[me.role]||'')+'</p><p style="margin:0 0 8px">'+esc(st)+(n?' <b>'+n+' alteração(ões) por enviar.</b>':'')+'</p><div class="row"><button class="btn" data-act="srvNow">Sincronizar agora</button><button class="btn alt" data-act="logout">Mudar de utilizador</button></div><p class="small muted" style="margin:12px 0 0">Utilizadores e palavras-passe: nesta versão online são geridos no painel da Cloudflare (Worker provas-pesca &gt; Configurações &gt; Variáveis e Segredos &gt; ADMINS), e não aqui.</p><p class="small muted" style="margin:12px 0 0">A aplicação funciona sem internet e guarda tudo neste computador. Quando há internet, envia as alterações para o servidor e recebe as dos outros utilizadores sozinha, de poucos em poucos segundos. Só uma pessoa deve trabalhar de cada vez no dia da prova.'+(isAdmin()?' Para criar ou retirar utilizadores, edita a variável ADMINS na Cloudflare (utilizador:palavra-passe, separados por vírgulas; para um utilizador de trabalho acrescenta :work).':'')+'</p>');
 }
 
 /* ---------- PDF online (pdf-lib) ---------- */
