@@ -719,7 +719,7 @@ function sumHtml(){
 function payRows(p){
   var l=partsOf(p).filter(function(x){return (ui.pf==='todos'||(ui.pf==='pagos')===!!x.pago)&&matchQ(x,ui.pq)});
   if(!l.length)return '<tr><td colspan="5" class="muted">Nenhum participante encontrado.</td></tr>';
-  return l.map(function(x){return '<tr><td>'+esc(x.nr)+'</td><td>'+esc(nome(x))+'</td><td>'+esc(x.clube||'—')+'</td><td class="num"><input class="w-num" style="text-align:right" inputmode="decimal" data-t="num" data-k="part" data-id="'+x.id+'" data-f="valor" value="'+esc(x.valor)+'" aria-label="Valor de '+esc(nome(x))+'"></td><td><button class="paybtn '+(x.pago?'ok':'no')+'" data-act="pay" data-id="'+x.id+'" aria-label="Pagamento de '+esc(nome(x))+': '+(x.pago?'pago':'por pagar')+'">'+(x.pago?'SIM':'NÃO')+'</button></td></tr>'}).join('');
+  return l.map(function(x){return '<tr><td>'+esc(x.nr)+'</td><td>'+esc(nome(x))+'</td><td>'+esc(x.clube||'—')+'</td><td class="num">'+esc(fmtEur(+x.valor||0))+'</td><td><button class="paybtn '+(x.pago?'ok':'no')+'" data-act="pay" data-id="'+x.id+'" aria-label="Pagamento de '+esc(nome(x))+': '+(x.pago?'pago':'por pagar')+'">'+(x.pago?'SIM':'NÃO')+'</button></td></tr>'}).join('');
 }
 function pgPag(){
   var p=cur();if(!p)return empty();
@@ -1348,7 +1348,7 @@ function listTitle(kind,p){
   var k={insc:'Relação de inscritos para a prova',pag:'Estado de pagamentos da prova',sort:'Sorteio de pesqueiros da prova',pes:'Registo de pesagens da prova',clas:'Classificação da prova',geral:'Classificação geral (dois dias) da prova',assoc:'Relação de participantes federados, por associação, para a prova'}[kind]||'Lista da prova',dt=provaDt(p,kind);
   return k+' '+(p.nome||'')+(dt?' · '+dt:'');
 }
-var FASELAB={insc:'Inscritos',sort:'Sorteio',pes:'Pesagens',clas:'Classificação',geral:'Classificação geral'};
+var FASELAB={insc:'Inscritos',sort:'Sorteio',pes:'Pesagens',clas:'Classificação',geral:'Classificação geral',geralp:'Classificação geral · só premiados'};
 var TIPLAB={todos:'Todos os tipos de inscrição',fed:'Só federados',nfed:'Só não federados',semclube:'Sem clube'};
 function tipoOk(x,t){return t==='fed'?x.fed==='Sim':t==='nfed'?x.fed!=='Sim':t==='semclube'?!String(x.clube||'').trim():true}
 function secTxt(c,s){if(!s)return '';var a=[];if(nSec(c)>1)a.push(s.setor);if(c.subs&&s.sub)a.push(s.sub);return a.join(' / ')}
@@ -1377,7 +1377,7 @@ function buildList0(o){
     sheets=[['Por associações',[head].concat(rows)]].concat(ord.map(function(k){return [shName(k,used),[head].concat(grp[k])]}));
     return {title:listTitle('assoc',p),sub:'Só federados · '+mlab+' · '+l.length+' participante(s)'+(p.local?' · '+p.local:''),head:head,rows:rows,base:'associacoes-'+tag,sheet:'Por associações',sheets:sheets};
   }
-  var fase=o.fase||'insc',xsh=null;if(fase==='geral'&&!isMaster(p)&&!mods.some(function(m){return nSec(p.cfg[m])>1}))fase='clas';
+  var fase=o.fase||'insc',xsh=null,onlyP=false;if(fase==='geralp'){fase='geral';onlyP=true}if(fase==='geral'&&!isMaster(p)&&!mods.some(function(m){return nSec(p.cfg[m])>1}))fase='clas';
   var hasSec=mods.some(function(m){var c=p.cfg[m];return nSec(c)>1||c.subs});
   if(fase==='insc'){
     head=PHEAD;
@@ -1393,12 +1393,12 @@ function buildList0(o){
   }else if(fase==='geral'&&isMaster(p)){
     var gp=pz(p).g,s1=['Setor','Pesqueiro','Peso (kg)','Pontos'];gG=mHead(gp>0,many?1:0);
     head=pre('Modalidade').concat(['Posição','Nome','Clube'],s1.map(function(t){return 'Dia 1 · '+t}),s1.map(function(t){return 'Dia 2 · '+t}),['Peso total (kg)','Total de pontos'],gp>0?['Prémio']:[]);
-    mods.forEach(function(m){geralMaster(p,m).filter(function(g){return tipoOk(g.p,tp)}).forEach(function(g){rows.push(pre(m).concat([g.pos,nome(g.p),g.p.clube||'',g.m1?'':secNum(g.s1),g.m1?'':(g.q1>0?g.q1:''),g.m1?'':fmtKg(g.w1),fmtPts(g.p1),g.m2?'':secNum(g.s2),g.m2?'':(g.q2>0?g.q2:''),g.m2?'':fmtKg(g.w2),fmtPts(g.p2),fmtKg(g.w),fmtPts(g.pts)],gp>0?[g.pos<=gp?'Sim':'']:[]))})});
-    if(o.fmt==='xlsx'||o.xl)xsh=mods.map(function(m){return geralSheetM(p,m,function(x){return tipoOk(x,tp)})});
+    mods.forEach(function(m){geralMaster(p,m).filter(function(g){return tipoOk(g.p,tp)&&(!onlyP||g.pos<=gp)}).forEach(function(g){rows.push(pre(m).concat([g.pos,nome(g.p),g.p.clube||'',g.m1?'':secNum(g.s1),g.m1?'':(g.q1>0?g.q1:''),g.m1?'':fmtKg(g.w1),fmtPts(g.p1),g.m2?'':secNum(g.s2),g.m2?'':(g.q2>0?g.q2:''),g.m2?'':fmtKg(g.w2),fmtPts(g.p2),fmtKg(g.w),fmtPts(g.pts)],gp>0?[g.pos<=gp?'Sim':'']:[]))})});
+    if(o.fmt==='xlsx'||o.xl)xsh=mods.map(function(m){var okp={};if(onlyP)geralMaster(p,m).forEach(function(g){if(g.pos<=gp)okp[g.p.id]=1});return geralSheetM(p,m,function(x){return tipoOk(x,tp)&&(!onlyP||okp[x.id])})});
   }else if(fase==='geral'){
     var gq=pz(p).g;
     head=pre('Modalidade').concat(['Posição','Nome','Clube','Sector','Pesqueiro','Peso (kg)'],gq>0?['Prémio']:[]);
-    mods.forEach(function(m){geralInd(p,m).filter(function(g){return tipoOk(g.p,tp)}).forEach(function(g){rows.push(pre(m).concat([g.pos,nome(g.p),g.p.clube||'',secNum(g.s),g.q>0?g.q:'',fmtKg(g.key)],gq>0?[g.pos<=gq?'Sim':'']:[]))})});
+    mods.forEach(function(m){geralInd(p,m).filter(function(g){return tipoOk(g.p,tp)&&(!onlyP||g.pos<=gq)}).forEach(function(g){rows.push(pre(m).concat([g.pos,nome(g.p),g.p.clube||'',secNum(g.s),g.q>0?g.q:'',fmtKg(g.key)],gq>0?[g.pos<=gq?'Sim':'']:[]))})});
   }else{
     head=pre('Modalidade').concat(['Posição','Nome','Clube','Sector','Pesqueiro','Pontos','Peso (kg)']);
     mods.forEach(function(m){
@@ -1408,9 +1408,9 @@ function buildList0(o){
       })});
     });
   }
-  title=listTitle(fase,p);
-  sub=FASELAB[fase]+' · '+mlab+(tp!=='todos'?' · '+TIPLAB[tp]:'')+' · '+rows.length+' linha(s)'+(p.local?' · '+p.local:'');
-  base=fase+'-'+tag+(isMaster(p)&&fase!=='geral'&&fase!=='insc'?'-dia'+(p.dia||1):'')+'-'+slug(mlab)+(tp!=='todos'?'-'+tp:'');
+  title=listTitle(fase,p)+(onlyP?' · só premiados':'');
+  sub=FASELAB[onlyP?'geralp':fase]+' · '+mlab+(tp!=='todos'?' · '+TIPLAB[tp]:'')+' · '+rows.length+' linha(s)'+(p.local?' · '+p.local:'');
+  base=fase+(onlyP?'-premiados':'')+'-'+tag+(isMaster(p)&&fase!=='geral'&&fase!=='insc'?'-dia'+(p.dia||1):'')+'-'+slug(mlab)+(tp!=='todos'?'-'+tp:'');
   var blk=(hasSec&&(fase==='pes'||fase==='clas'||(fase==='geral'&&!isMaster(p))))?splitBySector(head,rows,many):null;
   return {title:title,sub:sub,head:head,rows:rows,base:base,sheet:FASELAB[fase],sheets:xsh||undefined,g:gG,blocks:blk};
 }
@@ -1502,8 +1502,8 @@ function pgLis(){
   var act=activeMods(p),a=ui.lk==='assoc';
   if(ui.lm!=='todas'&&act.indexOf(ui.lm)<0)ui.lm='todas';
   var so=function(id,lab,opts,val,dis){return '<label class="f"><span>'+lab+'</span><select id="'+id+'"'+(dis?' disabled':'')+'>'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'};
-  var fs=so('lf','Fase',[['insc','Inscritos'],['sort','Sorteio'],['pes','Pesagens'],['clas',isMaster(p)?'Classificação do dia':'Classificação']].concat(isMaster(p)?[['geral','Classificação geral (dois dias)']]:(hasSecP(p)?[['geral','Classificação geral']]:[])),a?'insc':ui.lf,a);
-  var dsel=isMaster(p)?so('ld','Dia',[['1','Dia 1 · '+fmtDate(p.data)],['2','Dia 2 · '+(p.data2?fmtDate(p.data2):'sem data')]],ui.ld||String(p.dia||1),a||ui.lf==='insc'||ui.lf==='geral'):'';
+  var fs=so('lf','Fase',[['insc','Inscritos'],['sort','Sorteio'],['pes','Pesagens'],['clas',isMaster(p)?'Classificação do dia':'Classificação']].concat(isMaster(p)?[['geral','Classificação geral (dois dias)'],['geralp','Classificação geral (dois dias) · só premiados']]:(hasSecP(p)?[['geral','Classificação geral'],['geralp','Classificação geral · só premiados']]:[])),a?'insc':ui.lf,a);
+  var dsel=isMaster(p)?so('ld','Dia',[['1','Dia 1 · '+fmtDate(p.data)],['2','Dia 2 · '+(p.data2?fmtDate(p.data2):'sem data')]],ui.ld||String(p.dia||1),a||ui.lf==='insc'||ui.lf==='geral'||ui.lf==='geralp'):'';
   var ms=so('lm','Modalidade',[['todas','Todas']].concat(act.map(function(m){return [m,MLAB[m]]})),ui.lm);
   var ts=so('lt','Tipo de inscrição',[['todos','Todos'],['fed','Federados'],['nfed','Não federados'],['semclube','Sem clube']],a?'todos':ui.lt,a);
   var ks=so('lk','Envio de lista para a Associação',[['lista','Não'],['assoc','Sim (só federados: nome e associação)']],ui.lk);
@@ -1751,7 +1751,7 @@ function onField(e){
   var pl=cur();if(pl&&pl.encerrada&&k!=='user'){if(e.type==='change'){toast('A prova está encerrada. Reabre-a em Classificações.');render()}return}
   var f0=t.dataset.f;
   if((k==='prova'&&f0!=='premioN'&&f0!=='premioG'&&f0!=='premioModo')||k==='cfg'||k==='row'){if(provaLocked()){if(e.type==='change')render();return}}
-  if(k==='part'&&f0==='valor'){var lm0=lockMsg('pag');if(lm0){if(e.type==='change'){toast(lm0);render()}return}}
+  if(k==='part'&&f0==='valor'){if(e.type==='change'){toast('O valor da inscrição só se altera em Provas > Editar prova.');render()}return}
   if(t.dataset.t==='kg'){if(e.type==='change')commitKg(t);return}
   var v=t.value,ty=t.dataset.t;
   if(ty==='num'){v=parseFloat(String(v).replace(',','.'));if(isNaN(v))v=0}
@@ -1886,7 +1886,7 @@ function sha256(str){
 }
 function pwHash(salt,pw){var x=salt+':'+pw;for(var i=0;i<2000;i++)x=sha256(x+salt);return x}
 function newSalt(){var a=new Uint8Array(16);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256)}return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-var VERSION='2026.12.03-1';
+var VERSION='2026.12.08-1';
 var KA='pesca-acesso-v1',KU='pesca-utilizadores-v2',SK='pesca-sessao-v2',auth={fails:0,lock:0,ask:false},me=null;
 var ROLES={admin:'Administrador',work:'Utilizador de trabalho'};
 if(ONLINE)ROLES.view='Consulta';
